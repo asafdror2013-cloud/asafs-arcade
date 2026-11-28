@@ -229,6 +229,33 @@ bruteSheet("Spawn", function(t)
 	return AnimCore.sample(Clips.Brute.clips.Spawn, t)
 end, { 0, 0.35, 0.7, 1 })
 
+-- Any enemy kind: idle, locomotion, and each attack's windup/strike
+local function enemySheet(kind)
+	if not wanted(kind) then
+		return
+	end
+	local rig, set = Rigs[kind], Clips[kind]
+	local j, rest = Rigs.computeJoints(rig)
+	local rootCF = CFrame.new(rig.root.pos)
+	local frames = {}
+	local function add(label, pose)
+		table.insert(frames, frameJson(label, function()
+			rigFrame(rig, j, rest, nil, pose, rootCF, nil)
+		end))
+	end
+	add(kind .. " idle", set.Idle)
+	add(kind .. " move", set.locomotion({ t = 0.3, speed = 14, phase = 1.2 }))
+	for attack, names in set.attackClips do
+		add(attack .. " windup", AnimCore.sample(set.clips[names[1]], 1))
+		add(attack .. " strike", AnimCore.sample(set.clips[names[2]], 0.08))
+	end
+	add(kind .. " stunned", set.stunned(0.4))
+	sheet(kind, frames)
+end
+for _, kind in { "Skitter", "Caster", "Warden" } do
+	enemySheet(kind)
+end
+
 -- Arena (single frame, rendered with a wide camera)
 if wanted("Arena") then
 	local frames = {
