@@ -162,7 +162,9 @@ function RunSummary.update()
 	end
 	local t = Clock.real - shownAt
 	local k = math.clamp(t / 0.25, 0, 1)
-	panel.Pop.Scale = 0.7 + 0.3 * (1 - (1 - k) ^ 3)
+	local vp = workspace.CurrentCamera.ViewportSize
+	local fit = math.clamp(math.min(vp.X / 700, vp.Y / 600), 0.5, 1.2)
+	panel.Pop.Scale = (0.7 + 0.3 * (1 - (1 - k) ^ 3)) * fit
 	footer.Text = "next run in " .. math.max(0, math.ceil(endsAt - Clock.server()))
 end
 

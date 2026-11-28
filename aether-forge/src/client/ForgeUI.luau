@@ -137,6 +137,9 @@ local function build()
 	gui.Enabled = false
 	gui.IgnoreGuiInset = true
 	gui.Parent = player:WaitForChild("PlayerGui")
+	local fit = Instance.new("UIScale")
+	fit.Name = "Fit"
+	fit.Parent = gui
 
 	local dim = Instance.new("Frame")
 	dim.Size = UDim2.fromScale(1, 1)
@@ -254,6 +257,8 @@ function ForgeUI.update(dt)
 	if not ForgeUI.isOpen then
 		return
 	end
+	local vp = workspace.CurrentCamera.ViewportSize
+	gui.Fit.Scale = math.clamp(math.min(vp.X / 900, vp.Y / 700), 0.5, 1.15)
 	-- cards pop in one after another
 	local t = Clock.real - openedAt
 	for i, c in cards do

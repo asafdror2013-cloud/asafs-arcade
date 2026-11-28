@@ -10,6 +10,7 @@ local MODE = ARGS[6]
 local Emu = loadchunk(readfile(ROOT .. "/tools/emu/roblox.luau"), "emu")()
 local game = Emu.init(API_PATH, ROOT .. "/tools/preview/shim.luau")
 Emu.mode = MODE
+Emu.dataStoreFail = MODE == "offline"
 local Enum = Emu.Enum
 local workspace = Emu.workspace
 local NOT_SCRIPTABLE = { Technology = true }

@@ -5,6 +5,28 @@ return function(Emu, player, stats)
 	stats.forgedSeen = 0
 	Emu.spawnIn("client", function()
 		local net = Emu.game:GetService("ReplicatedStorage"):WaitForChild("AetherNet")
+		-- press PLAY on the title screen, and again after every run (buying a perk when affordable)
+		Emu.task.delay(2, function()
+			Emu.pressKey("Return")
+		end)
+		net.Run.OnClientEvent:Connect(function(kind, data)
+			if kind == "Reset" then
+				Emu.task.delay(1, function()
+					if (player:GetAttribute("Shards") or 0) >= 30 then
+						net.Meta:FireServer("Buy", "vitality")
+					end
+					Emu.task.wait(0.5)
+					Emu.pressKey("Return")
+				end)
+			elseif kind == "Summary" then
+				stats.lastSummary = data
+			end
+		end)
+		net.Meta.OnClientEvent:Connect(function(kind, data)
+			if kind == "Bought" then
+				stats.bought = (stats.bought or 0) + 1
+			end
+		end)
 		net.Forge.OnClientEvent:Connect(function(kind, data)
 			if kind == "Forged" then
 				stats.forgedSeen += 1
@@ -53,6 +75,12 @@ return function(Emu, player, stats)
 		return Vector3.new(0, 0, 0)
 	end
 	Emu.summary = function(st)
+		local s = st.lastSummary
+		if s then
+			print(string.format("last run summary: wave %d kills %d dmg %d combo %d bosses %d | meta: +%s shards (total %s) newBest %s",
+				s.wave, s.kills, s.damage, s.bestCombo, s.bosses or 0, tostring(s.meta and s.meta.earned), tostring(s.meta and s.meta.shards), tostring(s.meta and s.meta.newBest)))
+		end
+		print(string.format("perks bought %d | Perk_vitality=%s MaxHP=%s Shards=%s BestWave=%s", st.bought or 0, tostring(player:GetAttribute("Perk_vitality")), tostring(player:GetAttribute("MaxHP")), tostring(player:GetAttribute("Shards")), tostring(player:GetAttribute("BestWave"))))
 		print(string.format("forged %d (last: %s), denied %d, build '%s', weapon %s", st.forgedSeen, tostring(st.lastForged), st.denied or 0, tostring(player:GetAttribute("Build")), tostring(player:GetAttribute("Weapon"))))
 	end
 end

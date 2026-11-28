@@ -33,7 +33,7 @@ local function offerPayload(st, offers)
 		table.insert(list, {
 			id = id,
 			level = st.build[id] or 0,
-			cost = Upgrades.cost(st.forgeCount, u.element),
+			cost = Upgrades.cost(st.forgeCount, u.element, st.discount),
 		})
 	end
 	return { offers = list, forgeCount = st.forgeCount }
@@ -53,7 +53,8 @@ local function onTriggered(player)
 		return
 	end
 	local ores = ctx.Characters.oreOf(player)
-	local base = Upgrades.cost(st.forgeCount, nil)
+	st.discount = ctx.Meta.forgeDiscount(player)
+	local base = Upgrades.cost(st.forgeCount, nil, st.discount)
 	if ores.Aether < base.Aether then
 		Net.Forge:FireClient(player, "Denied", { reason = "Need " .. base.Aether .. " Aether ore (you have " .. ores.Aether .. ")" })
 		return
@@ -91,7 +92,7 @@ local function onClient(player, kind, data)
 		return
 	end
 	local u = Upgrades.byId[id]
-	local cost = Upgrades.cost(st.forgeCount, u.element)
+	local cost = Upgrades.cost(st.forgeCount, u.element, st.discount)
 	if not Upgrades.canAfford(ctx.Characters.oreOf(player), cost) then
 		Net.Forge:FireClient(player, "Denied", { reason = "Not enough ore." })
 		return

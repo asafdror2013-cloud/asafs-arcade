@@ -12,6 +12,7 @@
 --   Run(kind, data)                             wave / run flow (Wave, WaveCleared, Defeat, Reset, Summary)
 -- Both ways
 --   Forge(kind, data)                           anvil: Offer / Denied / Forged (server), Pick / Close (client)
+--   Meta(kind, arg)                             profile: Ready / Buy / Settings (client), Bought / Denied (server)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,4 +26,5 @@ return {
 	Fx = folder:WaitForChild("Fx") :: RemoteEvent,
 	Run = folder:WaitForChild("Run") :: RemoteEvent,
 	Forge = folder:WaitForChild("Forge") :: RemoteEvent,
+	Meta = folder:WaitForChild("Meta") :: RemoteEvent,
 }

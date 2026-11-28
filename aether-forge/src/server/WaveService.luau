@@ -98,6 +98,10 @@ function WaveService.onEnemyDied(e, reason)
 	if e.cfg.Boss and reason ~= "Debug" then
 		-- boss loot for everyone still standing
 		for _, p in ctx.Characters.alivePlayers() do
+			local run = ctx.Characters.runStats(p)
+			if run then
+				run.bosses = (run.bosses or 0) + 1
+			end
 			ctx.Characters.addOre(p, 12, "Aether")
 			for _, el in { "Fire", "Storm", "Frost" } do
 				ctx.Characters.addOre(p, 3, el)
@@ -126,6 +130,7 @@ local function summaryFor(player, wave)
 		kills = run.kills or 0,
 		damage = math.floor(run.damage or 0),
 		bestCombo = run.bestCombo or 0,
+		bosses = run.bosses or 0,
 		crystals = run.crystals or 0,
 		ore = run.ore or {},
 		parries = run.parries or 0,
@@ -168,12 +173,18 @@ function WaveService.resetRun(respawnPlayers)
 end
 
 function WaveService.loop(myRun)
-	-- wait for someone to be in the arena
+	-- wait for someone to press Play on the title screen
+	workspace:SetAttribute("Phase", "Lobby")
 	if not waitWhile(function()
-		return not anyAlive()
+		return not (anyAlive() and ctx.Meta.anyReady())
 	end, myRun) then
 		return
 	end
+	-- fresh characters so perks bought on the title screen apply to this run
+	for _, p in Players:GetPlayers() do
+		ctx.Characters.spawn(p)
+	end
+	task.wait(0.5)
 	setPhase("Countdown", Config.Waves.FirstDelay)
 	Net.Run:FireAllClients("Countdown", { duration = Config.Waves.FirstDelay })
 	task.wait(Config.Waves.FirstDelay)
@@ -243,6 +254,7 @@ function WaveService.loop(myRun)
 				Net.Run:FireClient(p, "Summary", summaryFor(p, wave))
 			end
 			task.wait(9)
+			ctx.Meta.clearReady()
 			if runId == myRun then
 				WaveService.resetRun(true)
 			end

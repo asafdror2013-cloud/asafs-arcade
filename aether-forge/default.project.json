@@ -16,7 +16,8 @@
         "Debug": { "$className": "RemoteEvent" },
         "Fx": { "$className": "RemoteEvent" },
         "Run": { "$className": "RemoteEvent" },
-        "Forge": { "$className": "RemoteEvent" }
+        "Forge": { "$className": "RemoteEvent" },
+        "Meta": { "$className": "RemoteEvent" }
       }
     },
 

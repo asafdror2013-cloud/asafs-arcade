@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AetherForge")
 local Config = require(Shared.Config)
+local Settings = require(script.Parent.Settings)
 
 local Effects = {}
 
@@ -252,6 +253,9 @@ end
 
 -- Floating damage number.
 function Effects.number(pos, text, color, big)
+	if Settings.values.numbers == 0 then
+		return
+	end
 	local bb = Instance.new("BillboardGui")
 	bb.Adornee = anchor
 	bb.AlwaysOnTop = true
@@ -328,7 +332,7 @@ end
 function Effects.screenFlash(color, startTransparency, duration)
 	flashFrame.BackgroundColor3 = color
 	local t, T = 0, duration or 0.15
-	local s = startTransparency or 0.5
+	local s = 1 - (1 - (startTransparency or 0.5)) * Settings.flashScale()
 	flashFrame.BackgroundTransparency = s
 	add(function(dt)
 		t += dt
@@ -347,7 +351,7 @@ function Effects.vignette(color, strength, duration)
 	add(function(dt)
 		t += dt
 		local k = math.clamp(t / T, 0, 1)
-		local a = 1 - strength * (1 - k)
+		local a = 1 - strength * Settings.flashScale() * (1 - k)
 		for _, f in vignette do
 			f.BackgroundTransparency = a
 		end

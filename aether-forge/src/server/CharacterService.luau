@@ -125,6 +125,9 @@ function CharacterService.resetPlayer(player)
 	if CharacterService.onReset then
 		CharacterService.onReset(player)
 	end
+	if ctx and ctx.Meta then
+		player:SetAttribute("Ore", ctx.Meta.startOre(player))
+	end
 end
 
 function CharacterService.statsOf(player)

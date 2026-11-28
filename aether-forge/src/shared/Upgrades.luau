@@ -81,8 +81,8 @@ Upgrades.BaseCost = 5
 Upgrades.CostStep = 3
 Upgrades.ElementCost = 2
 
-function Upgrades.cost(forgeCount, element)
-	local c = { Aether = Upgrades.BaseCost + forgeCount * Upgrades.CostStep }
+function Upgrades.cost(forgeCount, element, discount)
+	local c = { Aether = math.max(1, Upgrades.BaseCost + forgeCount * Upgrades.CostStep - (discount or 0)) }
 	if element and element ~= "Aether" then
 		c[element] = Upgrades.ElementCost
 	end

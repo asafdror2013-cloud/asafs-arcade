@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AetherForge")
 local Config = require(Shared.Config)
 local MathUtil = require(Shared.MathUtil)
+local Settings = require(script.Parent.Settings)
 
 local CameraRig = {}
 
@@ -23,12 +24,16 @@ local t = 0
 local getTarget -- function() -> (position, leadDir)
 
 function CameraRig.shake(amount)
-	trauma = math.clamp(trauma + amount, 0, 1)
+	trauma = math.clamp(trauma + amount * Settings.shakeScale(), 0, 1)
 end
+
+-- Title screen: slow cinematic orbit around the arena instead of following the player.
+CameraRig.orbit = false
+local orbitT = 0
 
 -- Push the camera along a world direction (it springs back).
 function CameraRig.kick(dir, strength)
-	kickVel += dir * strength * 60
+	kickVel += dir * strength * 60 * Settings.shakeScale()
 end
 
 -- Negative = zoom in for a moment.
@@ -43,6 +48,14 @@ local function update(dt)
 	end
 	t += dt
 	local cfg = Config.Camera
+	if CameraRig.orbit then
+		orbitT += dt * 0.08
+		local p = Vector3.new(math.sin(orbitT) * 78, 46, math.cos(orbitT) * 78)
+		cam.CFrame = CFrame.lookAt(p, Vector3.new(0, -4, 0))
+		cam.FieldOfView = 55
+		focus = nil
+		return
+	end
 	local pos, leadDir = getTarget()
 	if not pos then
 		return

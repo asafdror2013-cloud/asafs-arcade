@@ -99,6 +99,7 @@ local function onHit(player, moveName, swingId, targets)
 	local riposte = n < st.riposteUntil
 	local dmgMult = if riposte then Config.Player.RiposteDamageMult + stats.riposteBonus else 1
 	dmgMult *= if move.kind == "Heavy" then stats.heavyMult else stats.lightMult
+	dmgMult *= ctx.Meta.damageMult(player)
 	local origin = root.Position
 	local facing = root.CFrame.LookVector
 	local center = origin

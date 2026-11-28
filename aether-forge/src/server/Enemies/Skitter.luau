@@ -47,7 +47,7 @@ function Skitter.onStrike(e)
 end
 
 -- The pounce itself: a straight lunge along its facing.
-function Skitter.strike(e, dt, api)
+function Skitter.strike(e, _dt, api)
 	if api.now() < (e.mem.lungeUntil or 0) then
 		local f = Vector3.new(-math.sin(e.yaw), 0, -math.cos(e.yaw))
 		return f * e.attack.lungeSpeed

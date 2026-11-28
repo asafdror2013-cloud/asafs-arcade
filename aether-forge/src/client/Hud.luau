@@ -13,6 +13,7 @@ local Upgrades = require(Shared.Upgrades)
 local Rigs = require(Shared.Rigs)
 
 local Clock = require(script.Parent.Clock)
+local Settings = require(script.Parent.Settings)
 
 local Hud = {}
 
@@ -84,6 +85,9 @@ local function build()
 	gui.IgnoreGuiInset = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
+	local fit = Instance.new("UIScale")
+	fit.Name = "Fit"
+	fit.Parent = gui
 
 	-- HP block (top-left)
 	local hpBox = frame(gui, UDim2.fromOffset(300, 62), UDim2.fromOffset(18, 14), Color3.new(0, 0, 0), 1)
@@ -276,7 +280,10 @@ local function build()
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 	end
-	hint.Visible = not UserInputService.TouchEnabled
+	hint.Visible = not UserInputService.TouchEnabled and Settings.values.hints == 1
+	table.insert(Settings.changed, function(v)
+		hint.Visible = not UserInputService.TouchEnabled and v.hints == 1
+	end)
 end
 
 function Hud.banner(text, sub, color, duration)
@@ -298,6 +305,18 @@ end
 
 function Hud.orePulse()
 	orePop = 1
+end
+
+function Hud.setVisible(v)
+	if gui then
+		gui.Enabled = v
+	end
+end
+
+-- keep the HUD readable on phones and big monitors alike
+function Hud.fitScale()
+	local vp = workspace.CurrentCamera.ViewportSize
+	return math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.6, 1.2)
 end
 
 function Hud.toast(text, color)
@@ -327,6 +346,7 @@ function Hud.update(dt)
 	if not gui then
 		return
 	end
+	gui.Fit.Scale = Hud.fitScale()
 	-- HP
 	local hp = player:GetAttribute("HP") or 0
 	local maxHp = player:GetAttribute("MaxHP") or Config.Player.MaxHP
@@ -376,7 +396,7 @@ function Hud.update(dt)
 		local forgeCount = 0
 		local b = Upgrades.parse(player:GetAttribute("Build"))
 		forgeCount = Upgrades.count(b)
-		local cost = Upgrades.cost(forgeCount, nil).Aether
+		local cost = Upgrades.cost(forgeCount, nil, player:GetAttribute("ForgeDiscount") or 0).Aether
 		local have = player:GetAttribute("Ore") or 0
 		local phase = workspace:GetAttribute("Phase")
 		if have >= cost then
@@ -434,6 +454,8 @@ function Hud.update(dt)
 		waveSub.Text = "starting in " .. left
 	elseif phase == "Defeat" then
 		waveSub.Text = "restarting in " .. left
+	elseif phase == "Lobby" then
+		waveSub.Text = "press PLAY to start a run"
 	else
 		waveSub.Text = ""
 	end

@@ -22,11 +22,14 @@ local TuningPanel = require(script.TuningPanel)
 local ForgeUI = require(script.ForgeUI)
 local RunSummary = require(script.RunSummary)
 local Threats = require(script.Threats)
+local Settings = require(script.Settings)
+local TitleScreen = require(script.TitleScreen)
 local Upgrades = require(Shared.Upgrades)
 
 local player = Players.LocalPlayer
 local P = Config.Palette
 
+Settings.init()
 Effects.init()
 Sfx.preload()
 Input.init(Clock)
@@ -38,6 +41,7 @@ ForgeUI.init(Hud)
 Threats.init(Combat)
 RunSummary.init()
 TuningPanel.init(Combat)
+TitleScreen.init(Hud)
 
 Combat.hooks.onHits = function(_, total)
 	Hud.combo(total)
@@ -275,6 +279,7 @@ RunService.PreSimulation:Connect(function(realDt)
 	Hud.update(realDt)
 	ForgeUI.update(realDt)
 	RunSummary.update()
+	TitleScreen.update()
 end)
 
 print("[Aether Forge] client ready")

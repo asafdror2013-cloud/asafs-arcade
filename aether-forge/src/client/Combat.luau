@@ -631,6 +631,7 @@ local function controlBody(simDt)
 	local ts = Clock.scale()
 	local walk = Config.Player.WalkSpeed
 	local driveVel = nil
+	walk *= player:GetAttribute("MetaSpeed") or 1
 	if state == "Free" then
 		humanoid.WalkSpeed = walk * ts
 		local md = humanoid.MoveDirection
