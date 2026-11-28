@@ -70,33 +70,94 @@ Config.Camera = {
 	TraumaDecay = 1.9,
 }
 
--- Every enemy attack has the same timeline shape: windup (telegraph) -> strike -> recover.
+-- Enemies. Every attack has the same timeline: windup (telegraph) -> strike -> recover.
+-- Attack shapes: arc (in front), line (lunge), circle (around it), plus projectiles and meteors.
+-- `parryable` attacks show a white glint before they land; unparryable ones glow violet: dodge them.
 Config.Enemy = {
 	Brute = {
+		DisplayName = "Shard Brute",
 		MaxHP = 120,
 		MoveSpeed = 12.5,
 		TurnSharpness = 7,
 		Radius = 2.0,
-		Mass = 30, -- only used for knockback feel scaling (bigger = flies less)
-		AttackRange = 7.5, -- strike reach from its center
-		AttackArc = 110, -- degrees
-		Engage = 6.2, -- starts the windup when this close
-		Windup = 0.72,
-		-- During the last part of the windup the brute stops turning, so you can read and dodge it.
-		TrackUntil = 0.55, -- fraction of the windup
-		Recover = 0.75,
+		Mass = 30,
+		Engage = 6.2,
 		Cooldown = 1.1,
-		Damage = 18,
 		-- Hits with less stagger than this don't interrupt it (light slashes only make it shudder),
 		-- so you can't stun-lock a Brute: use the finisher, the Heavy Slam or a parry.
 		StaggerThreshold = 0.5,
 		ParryStun = 1.7,
 		SpawnTime = 1.0,
-		XP = 10,
+		Attacks = {
+			Smash = { windup = 0.72, strike = 0.25, recover = 0.75, shape = "arc", range = 7.5, arc = 110, damage = 18, parryable = true, track = 0.55, lurch = 10 },
+		},
+	},
+	-- Fast flankers that circle you in packs and pounce.
+	Skitter = {
+		DisplayName = "Shard Skitter",
+		MaxHP = 42,
+		MoveSpeed = 21,
+		TurnSharpness = 14,
+		Radius = 1.4,
+		Mass = 12,
+		Engage = 11,
+		OrbitRadius = 9,
+		Cooldown = 1.9,
+		StaggerThreshold = 0,
+		ParryStun = 1.4,
+		SpawnTime = 0.7,
+		Attacks = {
+			Pounce = { windup = 0.46, strike = 0.24, recover = 0.55, shape = "line", length = 9.5, width = 3.6, damage = 9, parryable = true, track = 0.6, lungeSpeed = 50 },
+		},
+	},
+	-- Floating casters that keep their distance and fire crystal bolts. Parry a bolt to send it back.
+	Caster = {
+		DisplayName = "Shard Seer",
+		MaxHP = 60,
+		MoveSpeed = 10,
+		TurnSharpness = 9,
+		Radius = 1.5,
+		Mass = 15,
+		PreferredRange = 24,
+		Cooldown = 2.4,
+		BlinkCooldown = 6,
+		StaggerThreshold = 0,
+		ParryStun = 1.6,
+		SpawnTime = 1.0,
+		Attacks = {
+			Bolt = { windup = 0.85, strike = 0.2, recover = 0.5, shape = "line", visualOnly = true, length = 30, width = 0.7, damage = 12, parryable = true, track = 0.75, projectile = { speed = 42, radius = 1.2, range = 70, count = 1, spread = 0 } },
+			Volley = { windup = 1.05, strike = 0.25, recover = 0.7, shape = "line", visualOnly = true, length = 30, width = 0.7, damage = 10, parryable = true, track = 0.7, projectile = { speed = 38, radius = 1.1, range = 70, count = 3, spread = 20 } },
+		},
+	},
+	-- Boss every 5 waves. Parries build its Break meter; a full meter leaves it Broken (stunned, +50% damage).
+	Warden = {
+		DisplayName = "The Shattered Warden",
+		Boss = true,
+		MaxHP = 1500,
+		MoveSpeed = 9,
+		TurnSharpness = 4,
+		Radius = 3.8,
+		Mass = 400,
+		Engage = 12.5,
+		Cooldown = 1.25,
+		StaggerThreshold = 99,
+		ParryStun = 0,
+		BreakMax = 100,
+		BreakParry = 34,
+		BreakHeavy = 12,
+		BreakLight = 3,
+		BrokenTime = 4,
+		SpawnTime = 2.6,
+		Attacks = {
+			Slam = { windup = 1.0, strike = 0.3, recover = 0.9, shape = "arc", range = 12.5, arc = 100, damage = 26, parryable = true, track = 0.6, lurch = 6 },
+			Sweep = { windup = 1.1, strike = 0.5, recover = 0.8, shape = "circle", radius = 11.5, damage = 22, parryable = false, track = 0 },
+			Barrage = { windup = 0.9, strike = 0.4, recover = 0.6, shape = "circle", visualOnly = true, radius = 4, damage = 18, parryable = false, track = 0, meteors = 5, meteorsPhase2 = 8, meteorRadius = 5 },
+			Summon = { windup = 0.9, strike = 0.4, recover = 0.6, shape = "circle", visualOnly = true, radius = 4, damage = 0, parryable = false, track = 0 },
+		},
 	},
 	-- Seconds the server waits for a client to report how an incoming strike resolved.
 	StrikeReportTimeout = 0.45,
-	-- How long enemies stay slowed when someone parries nearby.
+	-- How far the parry slow-motion reaches.
 	ParrySlowRadius = 36,
 }
 
@@ -115,14 +176,16 @@ Config.Crystal = {
 Config.Waves = {
 	FirstDelay = 3.5,
 	Breather = 12, -- time to mine and forge between waves
-	SpawnInterval = 1.1,
-	-- Enemies per wave = Base + (wave - 1) * Growth, capped.
-	Base = 1,
-	Growth = 1,
-	Max = 7,
+	SpawnInterval = 0.9,
+	BossEvery = 5,
+	-- Each wave spends a budget on enemies: Brute 2, Skitter pack (2) 2, Caster 2 (from wave 3).
+	BudgetBase = 2.6,
+	BudgetPerWave = 1.5,
+	MaxAlive = 9,
 	HPScale = 0.1, -- +10% HP per wave
-	WindupScale = 0.03, -- windups get 3% faster per wave
-	MinWindup = 0.5,
+	DamageScale = 0.04, -- +4% damage per wave
+	WindupScale = 0.025, -- windups get 2.5% faster per wave
+	MinWindupScale = 0.7,
 }
 
 Config.Arena = {

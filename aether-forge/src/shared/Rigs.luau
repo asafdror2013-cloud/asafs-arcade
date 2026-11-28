@@ -350,6 +350,153 @@ do
 end
 
 ------------------------------------------------------------------------------------------------
+-- Enemy: Shard Skitter (fast crystal hound, travels in packs)
+------------------------------------------------------------------------------------------------
+do
+	local HIDE = rgb(40, 32, 56)
+	local PLATE = rgb(70, 60, 92)
+	local VIOLET = rgb(190, 110, 255)
+	local bones = {
+		{ name = "Body", parent = "Root", joint = "Root", size = V(1.7, 1.15, 3.0), pos = V(0, 1.95, 0.15), pivot = V(0, 1.95, 0.15), color = HIDE, material = "Basalt" },
+		{ name = "Head", parent = "Body", joint = "Neck", size = V(1.15, 0.95, 1.35), pos = V(0, 2.15, -1.85), pivot = V(0, 2.05, -1.25), color = HIDE, material = "Basalt" },
+		{ name = "Tail", parent = "Body", joint = "Tail", size = V(0.35, 0.35, 1.5), pos = V(0, 2.25, 2.25), pivot = V(0, 2.1, 1.6), color = PLATE, material = "Slate" },
+		{ name = "FRLeg", parent = "Body", joint = "FRHip", size = V(0.42, 1.55, 0.48), pos = V(0.65, 0.95, -0.95), pivot = V(0.65, 1.7, -0.95), color = PLATE, material = "Slate" },
+		{ name = "FLLeg", parent = "Body", joint = "FLHip", size = V(0.42, 1.55, 0.48), pos = V(-0.65, 0.95, -0.95), pivot = V(-0.65, 1.7, -0.95), color = PLATE, material = "Slate" },
+		{ name = "BRLeg", parent = "Body", joint = "BRHip", size = V(0.42, 1.55, 0.48), pos = V(0.65, 0.95, 1.15), pivot = V(0.65, 1.7, 1.15), color = PLATE, material = "Slate" },
+		{ name = "BLLeg", parent = "Body", joint = "BLHip", size = V(0.42, 1.55, 0.48), pos = V(-0.65, 0.95, 1.15), pivot = V(-0.65, 1.7, 1.15), color = PLATE, material = "Slate" },
+	}
+	local right = {
+		part("FRLeg", "Block", V(0.55, 0.26, 0.68), V(0.65, 0.13, -1.05), HIDE, "Basalt"),
+		part("BRLeg", "Block", V(0.55, 0.26, 0.68), V(0.65, 0.13, 1.05), HIDE, "Basalt"),
+		part("Head", "Block", V(0.22, 0.12, 0.05), V(0.3, 2.3, -2.53), rgb(240, 210, 255), "Neon"),
+		part("Head", "Wedge", V(0.2, 0.55, 0.35), V(0.42, 2.75, -1.5), VIOLET, "Neon", { -20, 0, -15 }),
+		part("Body", "Block", V(0.5, 0.5, 1.1), V(0.85, 2.15, -0.6), PLATE, "Slate", { 0, 0, -12 }),
+	}
+	local decor = {
+		part("Head", "Block", V(0.95, 0.3, 0.95), V(0, 1.72, -1.95), PLATE, "Slate"),
+		part("Body", "Wedge", V(0.3, 0.9, 0.8), V(0, 2.75, -0.7), VIOLET, "Neon", { -25, 0, 0 }),
+		part("Body", "Wedge", V(0.3, 1.05, 0.85), V(0, 2.82, 0.2), VIOLET, "Neon", { -25, 0, 0 }),
+		part("Body", "Wedge", V(0.28, 0.8, 0.7), V(0, 2.7, 1.05), VIOLET, "Neon", { -25, 0, 0 }, { light = { color = VIOLET, range = 8, brightness = 1.2 } }),
+		part("Tail", "Wedge", V(0.3, 0.5, 0.6), V(0, 2.4, 3.05), VIOLET, "Neon", { 180, 0, 0 }),
+	}
+	append(decor, right)
+	append(decor, mirrored(right))
+	Rigs.Skitter = {
+		root = { name = "Root", size = V(2.6, 2.6, 3.8), pos = V(0, 1.3, 0) },
+		bones = bones,
+		decor = decor,
+	}
+end
+
+------------------------------------------------------------------------------------------------
+-- Enemy: Shard Seer (floating caster)
+------------------------------------------------------------------------------------------------
+do
+	local ROBE = rgb(28, 44, 54)
+	local TRIM = rgb(64, 96, 108)
+	local TEAL = rgb(70, 255, 210)
+	local bones = {
+		{ name = "Hips", parent = "Root", joint = "Root", size = V(1.5, 1.0, 1.3), pos = V(0, 2.3, 0), pivot = V(0, 2.3, 0), color = ROBE, material = "Fabric" },
+		{ name = "Chest", parent = "Hips", joint = "Waist", size = V(1.9, 1.3, 1.25), pos = V(0, 3.45, 0), pivot = V(0, 2.75, 0), color = ROBE, material = "Fabric" },
+		{ name = "Head", parent = "Chest", joint = "Neck", size = V(0.95, 1.0, 1.0), pos = V(0, 4.6, -0.05), pivot = V(0, 4.15, 0), color = rgb(10, 12, 16), material = "SmoothPlastic" },
+		{ name = "RUpperArm", parent = "Chest", joint = "RShoulder", size = V(0.5, 1.1, 0.5), pos = V(1.25, 3.4, 0), pivot = V(1.2, 3.95, 0), color = ROBE, material = "Fabric" },
+		{ name = "RFist", parent = "RUpperArm", joint = "RElbow", size = V(0.55, 1.0, 0.55), pos = V(1.3, 2.45, 0), pivot = V(1.25, 2.9, 0), color = TRIM, material = "Fabric" },
+		{ name = "LUpperArm", parent = "Chest", joint = "LShoulder", size = V(0.5, 1.1, 0.5), pos = V(-1.25, 3.4, 0), pivot = V(-1.2, 3.95, 0), color = ROBE, material = "Fabric" },
+		{ name = "LFist", parent = "LUpperArm", joint = "LElbow", size = V(0.55, 1.0, 0.55), pos = V(-1.3, 2.45, 0), pivot = V(-1.25, 2.9, 0), color = TRIM, material = "Fabric" },
+	}
+	local right = {
+		part("RFist", "Block", V(0.4, 0.75, 0.4), V(1.32, 1.75, -0.1), TEAL, "Neon", { 0, 45, 0 }),
+		part("Chest", "Wedge", V(0.35, 1.1, 0.5), V(1.0, 4.55, 0.35), TEAL, "Neon", { -15, 0, -25 }),
+		part("RUpperArm", "Block", V(0.62, 0.3, 0.62), V(1.25, 3.95, 0), TRIM, "Slate"),
+	}
+	local decor = {
+		part("Hips", "Block", V(1.75, 1.6, 1.55), V(0, 1.45, 0), ROBE, "Fabric"),
+		part("Hips", "Wedge", V(1.6, 0.9, 1.4), V(0, 0.55, 0), ROBE, "Fabric", { 180, 0, 0 }),
+		part("Hips", "Block", V(1.8, 0.16, 1.6), V(0, 2.2, 0), TRIM, "Slate"),
+		part("Chest", "Block", V(0.45, 0.45, 0.12), V(0, 3.5, -0.66), TEAL, "Neon", { 0, 0, 45 }, { light = { color = TEAL, range = 10, brightness = 1.5 } }),
+		part("Chest", "Block", V(2.05, 0.3, 1.35), V(0, 4.05, 0), TRIM, "Slate"),
+		part("Head", "Block", V(1.18, 1.22, 1.2), V(0, 4.72, 0.07), ROBE, "Fabric"),
+		part("Head", "Wedge", V(1.18, 0.6, 1.2), V(0, 5.6, 0.07), ROBE, "Fabric"),
+		part("Head", "Block", V(0.26, 0.26, 0.08), V(0, 4.55, -0.6), TEAL, "Neon", { 0, 0, 45 }),
+	}
+	append(decor, right)
+	append(decor, mirrored(right))
+	Rigs.Caster = {
+		root = { name = "Root", size = V(2.4, 5.4, 2.4), pos = V(0, 2.7, 0) },
+		bones = bones,
+		decor = decor,
+	}
+end
+
+------------------------------------------------------------------------------------------------
+-- Boss: The Shattered Warden (a crowned Brute colossus)
+------------------------------------------------------------------------------------------------
+
+-- Uniformly scale a rig (and optionally recolor its parts by a color map).
+function Rigs.scaleRig(rig, k, recolor)
+	local function rc(c)
+		if recolor then
+			for _, pair in recolor do
+				if pair[1] == c then
+					return pair[2]
+				end
+			end
+		end
+		return c
+	end
+	local out = {
+		root = { name = rig.root.name, size = rig.root.size * k, pos = rig.root.pos * k },
+		bones = {},
+		decor = {},
+	}
+	for _, b in rig.bones do
+		local nb = table.clone(b)
+		nb.size = b.size * k
+		nb.pos = b.pos * k
+		nb.pivot = b.pivot * k
+		nb.color = rc(b.color)
+		table.insert(out.bones, nb)
+	end
+	for _, d in rig.decor do
+		local nd = table.clone(d)
+		nd.size = d.size * k
+		nd.cf = CFrame.new(d.cf.Position * k) * d.cf.Rotation
+		nd.color = rc(d.color)
+		if d.light then
+			nd.light = { color = rc(d.light.color), range = d.light.range * k, brightness = d.light.brightness }
+		end
+		table.insert(out.decor, nd)
+	end
+	return out
+end
+
+do
+	local WK = 2.0
+	local VOID = rgb(30, 26, 38)
+	local GOLD = rgb(214, 164, 70)
+	local VIOLET = rgb(180, 110, 255)
+	local warden = Rigs.scaleRig(Rigs.Brute, WK, {
+		{ OBSIDIAN, VOID },
+		{ ROCK, rgb(96, 80, 64) },
+		{ MOLTEN, VIOLET },
+	})
+	-- crown of violet crystals with a gold band
+	local headY, headZ = 5.55 * WK, -1.35 * WK
+	table.insert(warden.decor, part("Head", "Block", V(3.0, 0.5, 3.0), V(0, headY + 1.25, headZ), GOLD, "Metal"))
+	for i = 0, 4 do
+		local a = math.rad(-60 + i * 30)
+		local x = math.sin(a) * 1.25
+		local z = headZ - math.cos(a) * 0.9
+		table.insert(warden.decor, part("Head", "Wedge", V(0.5, 1.6 + (if i == 2 then 0.8 else 0), 0.6), V(x, headY + 2.2 + (if i == 2 then 0.4 else 0), z), VIOLET, "Neon", { -10, -math.deg(a), 0 }))
+	end
+	-- gold pauldron rims and a gold belt
+	table.insert(warden.decor, part("Chest", "Block", V(4.2, 0.35, 4.3), V(4.7, 12.0, 0.3), GOLD, "Metal", { 0, 0, -14 }))
+	table.insert(warden.decor, part("Chest", "Block", V(4.2, 0.35, 4.3), V(-4.7, 12.0, 0.3), GOLD, "Metal", { 0, 0, 14 }))
+	table.insert(warden.decor, part("Hips", "Block", V(5.6, 0.5, 4.4), V(0, 6.0, 0.3), GOLD, "Metal"))
+	Rigs.Warden = warden
+end
+
+------------------------------------------------------------------------------------------------
 -- Derived joint data (C0/C1) shared by the builder, the animator and the preview tool.
 ------------------------------------------------------------------------------------------------
 

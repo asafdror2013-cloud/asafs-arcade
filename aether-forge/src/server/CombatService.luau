@@ -3,7 +3,7 @@
 --   Action        records parry/dash timestamps (used to verify parry and dodge claims) and mirrors
 --                 the move onto the character for other clients' animation
 --   Hit           player hitbox results -> enemy damage / crystal chips (range + rate checked)
---   StrikeReport  forwarded to EnemyService
+--   (StrikeReport is handled by Threats)
 --   Debug         Studio-only commands from the tuning panel
 
 local RunService = game:GetService("RunService")
@@ -133,6 +133,7 @@ local function onHit(player, moveName, swingId, targets)
 						stagger = move.stagger,
 						breaksWindup = move.breaksWindup,
 						hitstop = Config.Feel[move.hitstop] or 0,
+						heavy = move.kind == "Heavy",
 					})
 					-- forged on-hit effects
 					if e.state ~= "Dead" then
@@ -166,18 +167,22 @@ local function onHit(player, moveName, swingId, targets)
 	end
 end
 
-local function onStrikeReport(player, enemyModel, strikeId, outcome)
-	if typeof(enemyModel) ~= "Instance" then
-		return
-	end
-	ctx.Enemies.report(player, enemyModel, strikeId, outcome)
-end
-
 local function onDebug(player, cmd, arg)
 	if not RunService:IsStudio() then
 		return
 	end
-	if cmd == "SpawnBrute" then
+	if cmd == "Spawn" and typeof(arg) == "string" and Config.Enemy[arg] then
+		local root = ctx.Characters.rootOf(player)
+		local pos = Vector3.new(0, 0, -30)
+		if root then
+			pos = root.Position + root.CFrame.LookVector * 18
+			pos = Vector3.new(pos.X, 0, pos.Z)
+			if pos.Magnitude > ArenaLayout.Radius - 8 then
+				pos = pos.Unit * (ArenaLayout.Radius - 10)
+			end
+		end
+		ctx.Enemies.spawn(arg, pos, math.max(1, workspace:GetAttribute("Wave") or 1))
+	elseif cmd == "SpawnBrute" then
 		local root = ctx.Characters.rootOf(player)
 		local pos = ArenaLayout.Portals[math.random(1, #ArenaLayout.Portals)]
 		if root then
@@ -216,7 +221,6 @@ function CombatService.init(context)
 	ctx = context
 	Net.Action.OnServerEvent:Connect(onAction)
 	Net.Hit.OnServerEvent:Connect(onHit)
-	Net.StrikeReport.OnServerEvent:Connect(onStrikeReport)
 	Net.Debug.OnServerEvent:Connect(onDebug)
 end
 

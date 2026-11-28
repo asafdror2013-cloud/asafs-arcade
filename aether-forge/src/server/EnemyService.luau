@@ -1,37 +1,42 @@
 --!nonstrict
--- EnemyService: spawns Brutes and runs their AI on the server.
+-- EnemyService: spawns enemies and runs their AI on the server.
 --
 -- An enemy is a physics body (invisible collider "Root", pushed by a LinearVelocity, kept upright and
 -- facing by an AlignOrientation) with a visual rig welded on. Clients animate the rig from replicated
 -- attributes, so state changes are timestamped with server time:
 --   State      Spawn | Chase | Windup | Strike | Recover | Stunned | Flinch | Dead
 --   StateT     server time the state began
---   StrikeT    server time the current windup's strike lands (Windup only)
---   StrikeId   increments every windup; clients report how each strike resolved for them
---   HP / MaxHP, Kind
---   Burning / Chilled / Frozen   server time each status effect lasts until (for client visuals)
+--   Attack     name of the current attack (Config.Enemy[kind].Attacks)
+--   StrikeT    server time the current windup lands
+--   HP / MaxHP, Kind, Phase (boss), Break (boss break meter 0..1)
+--   Burning / Chilled / Frozen   server time each status effect lasts until
 --
--- Strike resolution: the client of the targeted player decides parry / dodge / hurt at StrikeT (that
--- is what feels fair at any ping), reports it, and the server checks the claim against the actions it
--- saw (parry and dash timestamps). If no report arrives in time, the server checks range itself.
+-- The attack timeline (windup -> strike -> recover) is generic; each kind's behavior module in
+-- Enemies/ decides how it moves and which attack it starts, and what happens when its strike lands.
+-- Hits on players go through Threats.
 
 local RunService = game:GetService("RunService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AetherForge")
 local Config = require(Shared.Config)
-local Moves = require(Shared.Moves)
 local Rigs = require(Shared.Rigs)
 local RigBuilder = require(Shared.RigBuilder)
 local ArenaLayout = require(Shared.ArenaLayout)
 local MathUtil = require(Shared.MathUtil)
 local Net = require(Shared.Net)
 
+local Behaviors = {}
+for _, m in script.Parent:WaitForChild("Enemies"):GetChildren() do
+	if m:IsA("ModuleScript") then
+		Behaviors[m.Name] = require(m)
+	end
+end
+
 local EnemyService = {}
 EnemyService.list = {} -- [model] = enemy
 EnemyService.passive = false -- debug: enemies never attack
 
 local ctx
-local pendingStrikes = {}
 local folder
 
 local function now()
@@ -39,6 +44,12 @@ local function now()
 end
 
 local function setState(e, state, extra)
+	local prev = e.state
+	if prev == "Windup" and state ~= "Strike" and e.threatId then
+		-- the attack was interrupted before it landed
+		ctx.Threats.cancel(e.threatId)
+		e.threatId = nil
+	end
 	e.state = state
 	e.stateT = now()
 	e.model:SetAttribute("State", state)
@@ -64,10 +75,21 @@ function EnemyService.count()
 	return n
 end
 
-function EnemyService.spawn(kind, position, wave)
+function EnemyService.boss()
+	for _, e in EnemyService.list do
+		if e.cfg.Boss and e.state ~= "Dead" then
+			return e
+		end
+	end
+	return nil
+end
+
+function EnemyService.spawn(kind, position, wave, opts)
 	kind = kind or "Brute"
+	opts = opts or {}
 	local cfg = Config.Enemy[kind]
-	local scale = 1 + (math.max(1, wave or 1) - 1) * Config.Waves.HPScale
+	wave = math.max(1, wave or 1)
+	local hpScale = 1 + (wave - 1) * Config.Waves.HPScale
 	local model, built = RigBuilder.build(Rigs[kind], { name = kind, collisionGroup = "Enemy" })
 	local root = built.parts.Root
 	root.CustomPhysicalProperties = PhysicalProperties.new(4, 0, 0, 1, 1)
@@ -85,14 +107,14 @@ function EnemyService.spawn(kind, position, wave)
 	lv.PrimaryTangentAxis = Vector3.xAxis
 	lv.SecondaryTangentAxis = Vector3.zAxis
 	lv.PlaneVelocity = Vector2.zero
-	lv.MaxForce = 1e6
+	lv.MaxForce = if cfg.Boss then 1e8 else 1e6
 	lv.Parent = root
 
 	local ao = Instance.new("AlignOrientation")
 	ao.Name = "Face"
 	ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
 	ao.Attachment0 = att
-	ao.MaxTorque = 1e7
+	ao.MaxTorque = if cfg.Boss then 1e9 else 1e7
 	ao.MaxAngularVelocity = math.huge
 	ao.Responsiveness = 60
 	ao.Parent = root
@@ -102,16 +124,15 @@ function EnemyService.spawn(kind, position, wave)
 	model:PivotTo(CFrame.new(position + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, yaw, 0))
 	ao.CFrame = CFrame.Angles(0, yaw, 0)
 
-	local hp = math.floor(cfg.MaxHP * scale + 0.5)
+	local hp = math.floor(cfg.MaxHP * hpScale * (opts.hpMult or 1) + 0.5)
 	model:SetAttribute("Kind", kind)
 	model:SetAttribute("MaxHP", hp)
 	model:SetAttribute("HP", hp)
-	model:SetAttribute("StrikeId", 0)
 	model:SetAttribute("Radius", cfg.Radius)
+	model:SetAttribute("Wave", wave)
 	model.Parent = folder
 	root:SetNetworkOwner(nil)
 
-	local windup = math.max(Config.Waves.MinWindup, cfg.Windup * (1 - ((wave or 1) - 1) * Config.Waves.WindupScale))
 	local e = {
 		model = model,
 		root = root,
@@ -120,25 +141,36 @@ function EnemyService.spawn(kind, position, wave)
 		cfg = cfg,
 		kind = kind,
 		hp = hp,
+		maxHp = hp,
 		yaw = yaw,
-		windup = windup,
-		strikeId = 0,
-		cooldownUntil = 0,
+		windupScale = math.max(Config.Waves.MinWindupScale, 1 - (wave - 1) * Config.Waves.WindupScale),
+		damageScale = 1 + (wave - 1) * Config.Waves.DamageScale,
+		cooldownUntil = now() + (cfg.SpawnTime or 1) + math.random() * 0.6,
 		knock = Vector3.zero,
 		slowUntil = 0,
 		flinchUntil = 0,
 		stunUntil = 0,
 		target = nil,
-		earlyReports = {},
+		attack = nil,
+		attackName = nil,
+		threatId = nil,
+		strikeT = nil,
 		burnUntil = 0,
 		burnNext = 0,
 		burnDmg = 0,
 		burnBy = nil,
 		chillUntil = 0,
 		frozenUntil = 0,
+		breakMeter = 0,
+		phase = 1,
+		mem = {}, -- behavior scratch space
 	}
 	EnemyService.list[model] = e
 	setState(e, "Spawn")
+	local b = Behaviors[kind]
+	if b and b.onSpawn then
+		b.onSpawn(e, EnemyService.api)
+	end
 	return e
 end
 
@@ -154,7 +186,11 @@ local function die(e, killer, reason)
 		ctx.Characters.addOre(killer, 1)
 		ctx.Characters.state[killer].run.kills += 1
 	end
-	task.delay(0.8, function()
+	local b = Behaviors[e.kind]
+	if b and b.onDeath then
+		b.onDeath(e, EnemyService.api, killer)
+	end
+	task.delay(if e.cfg.Boss then 1.6 else 0.8, function()
 		EnemyService.list[e.model] = nil
 		e.model:Destroy()
 	end)
@@ -194,9 +230,9 @@ function EnemyService.nearby(pos, radius, exclude, max)
 end
 
 -- Status effects from forged upgrades.
---   "burn"   { dps, duration }   damage over time, refreshes
---   "chill"  { duration }        slower movement and windups
---   "freeze" { duration }        can't move or attack, takes +25% damage
+--   "burn"   { tick, duration }   damage every 0.5s, refreshes
+--   "chill"  { duration }         slower movement and windups
+--   "freeze" { duration }         can't move or attack, takes +25% damage (bosses get chilled instead)
 function EnemyService.applyStatus(e, kind, player, opts)
 	if e.state == "Dead" then
 		return
@@ -215,7 +251,6 @@ function EnemyService.applyStatus(e, kind, player, opts)
 		e.model:SetAttribute("Chilled", e.chillUntil)
 	elseif kind == "freeze" then
 		if e.cfg.Boss then
-			-- bosses only get chilled
 			EnemyService.applyStatus(e, "chill", player, { duration = opts.duration })
 			return
 		end
@@ -223,19 +258,34 @@ function EnemyService.applyStatus(e, kind, player, opts)
 		e.frozenUntil = math.max(e.frozenUntil, t + opts.duration)
 		e.model:SetAttribute("Frozen", e.frozenUntil)
 		if not wasFrozen and (e.state == "Windup" or e.state == "Strike") then
-			-- freezing cancels an attack in progress
 			setState(e, "Chase")
 		end
 	end
 end
 
--- Player damage. `opts` = { knockDir, knockback, launch, stagger, breaksWindup, hitstop, dot, proc }
+local function addBreak(e, amount)
+	if not e.cfg.Boss or e.state == "Stunned" or e.state == "Dead" then
+		return
+	end
+	e.breakMeter = math.min(e.cfg.BreakMax, e.breakMeter + amount)
+	e.model:SetAttribute("Break", e.breakMeter / e.cfg.BreakMax)
+	if e.breakMeter >= e.cfg.BreakMax then
+		e.breakMeter = 0
+		e.model:SetAttribute("Break", 0)
+		e.stunUntil = now() + e.cfg.BrokenTime
+		setState(e, "Stunned", { Broken = true })
+		Net.Fx:FireAllClients("BossBroken", { enemy = e.model })
+	end
+end
+
+-- Player damage. `opts` = { knockDir, knockback, launch, stagger, breaksWindup, hitstop, dot, proc, heavy }
 function EnemyService.damage(e, amount, player, opts)
 	if e.state == "Dead" or e.state == "Spawn" then
 		return false
 	end
+	opts = opts or {}
 	if e.state == "Stunned" then
-		amount *= 1.25
+		amount *= if e.cfg.Boss then 1.5 else 1.25
 	end
 	if now() < e.frozenUntil then
 		amount *= 1.25
@@ -255,9 +305,15 @@ function EnemyService.damage(e, amount, player, opts)
 	end
 	if e.hp <= 0 then
 		die(e, player, "Killed")
-		-- dead bodies still get launched a bit so the shatter flies the right way
 		e.knock = (opts.knockDir or Vector3.zero) * (opts.knockback or 0) * 0.5
 		return true
+	end
+	local b = Behaviors[e.kind]
+	if b and b.onDamaged then
+		b.onDamaged(e, EnemyService.api, amount)
+	end
+	if e.cfg.Boss and not opts.dot then
+		addBreak(e, if opts.heavy then e.cfg.BreakHeavy else e.cfg.BreakLight)
 	end
 
 	-- Knockback lands after the attacker's hitstop so the freeze frame reads first.
@@ -268,9 +324,9 @@ function EnemyService.damage(e, amount, player, opts)
 		end
 		local massScale = 30 / (e.cfg.Mass or 30)
 		e.knock += (opts.knockDir or Vector3.zero) * (opts.knockback or 0) * massScale
-		if opts.launch and opts.launch > 0 then
+		if opts.launch and opts.launch > 0 and massScale > 0.2 then
 			local v = e.root.AssemblyLinearVelocity
-			e.root.AssemblyLinearVelocity = Vector3.new(v.X, opts.launch * massScale, v.Z)
+			e.root.AssemblyLinearVelocity = Vector3.new(v.X, opts.launch * math.min(massScale, 1.6), v.Z)
 		end
 	end)
 
@@ -304,148 +360,56 @@ local function slowNearby(pos, untilT)
 	end
 end
 
-local function applyParry(e, player)
+-- A player parried this enemy's strike.
+function EnemyService.onParried(e, player)
 	if e.state == "Dead" then
 		return
 	end
 	local t = now()
-	e.stunUntil = t + e.cfg.ParryStun
-	setState(e, "Stunned")
-	local root = ctx.Characters.rootOf(player)
-	if root then
-		e.knock += flatDir(root.Position, e.root.Position) * 18
-	end
 	local st = ctx.Characters.state[player]
 	if st then
 		st.riposteUntil = t + Config.Player.RiposteDuration
+		st.run.parries += 1
 	end
 	slowNearby(e.root.Position, t + Config.Feel.ParrySlowmoDuration)
 	Net.Fx:FireAllClients("Parried", { player = player, enemy = e.model })
-	if st then
-		st.run.parries += 1
+	if e.cfg.Boss then
+		local root = ctx.Characters.rootOf(player)
+		if root then
+			e.knock += flatDir(root.Position, e.root.Position) * 6
+		end
+		addBreak(e, e.cfg.BreakParry)
+		if e.state ~= "Stunned" then
+			-- a parried boss slam still recoils it
+			setState(e, "Recover")
+		end
+	else
+		e.stunUntil = t + e.cfg.ParryStun
+		setState(e, "Stunned")
+		local root = ctx.Characters.rootOf(player)
+		if root then
+			e.knock += flatDir(root.Position, e.root.Position) * 18
+		end
 	end
 	if ctx.Procs then
 		ctx.Procs.onParry(player, e)
 	end
 end
 
-local function inStrikeArc(origin, facing, pos, range, arc, slack)
-	local d = Vector3.new(pos.X - origin.X, 0, pos.Z - origin.Z)
-	local dist = d.Magnitude
-	if dist > range + slack then
-		return false, dist
-	end
-	if dist < 1.5 then
-		return true, dist
-	end
-	local ang = math.deg(math.acos(math.clamp(facing:Dot(d / dist), -1, 1)))
-	return ang <= arc / 2 + slack * 4, dist
+------------------------------------------------------------------------ behavior API
+
+local api = {}
+EnemyService.api = api
+api.now = now
+api.setState = setState
+api.Config = Config
+api.Net = Net
+
+function api.rootOf(player)
+	return ctx.Characters.rootOf(player)
 end
 
-local function resolve(pending, player, outcome)
-	if pending.resolved[player] then
-		return
-	end
-	pending.resolved[player] = true
-	local e = pending.enemy
-	local st = ctx.Characters.state[player]
-	if not st or not ctx.Characters.isAlive(player) or e.state == "Dead" then
-		return
-	end
-	local strikeT = pending.t
-	local root = ctx.Characters.rootOf(player)
-	local range, arc = e.cfg.AttackRange + Config.Player.BodyRadius, e.cfg.AttackArc
-
-	if outcome == "parry" then
-		local d = strikeT - st.lastParryT
-		if d >= -0.08 and d <= Moves.Parry.active[2] + st.stats.parryBonus + 0.15 then
-			applyParry(e, player)
-			return
-		end
-		outcome = "hurt"
-	elseif outcome == "dodge" then
-		local d = strikeT - st.lastDashT
-		if (d >= -0.08 and d <= Moves.Dash.iframes[2] + 0.15) or strikeT < st.hurtUntil + 0.1 then
-			return
-		end
-		outcome = "hurt"
-	elseif outcome == "miss" or outcome == "timeout" then
-		if not root then
-			return
-		end
-		-- Accept a miss unless the player is clearly deep inside the strike zone.
-		local slack = if outcome == "timeout" then 0.5 else -range * 0.4
-		local hitNow = inStrikeArc(pending.origin, pending.facing, root.Position, range, arc, slack)
-		if not hitNow then
-			return
-		end
-		local d = strikeT - st.lastDashT
-		if d >= -0.08 and d <= Moves.Dash.iframes[2] + 0.15 then
-			return
-		end
-		outcome = "hurt"
-	end
-
-	if outcome == "hurt" then
-		ctx.Characters.damage(player, pending.damage, pending.origin)
-	end
-end
-
-local function beginStrike(e)
-	local origin = e.root.Position
-	local facing = MathUtil.dirFromYaw(e.yaw)
-	local pending = {
-		enemy = e,
-		id = e.strikeId,
-		t = e.strikeT,
-		origin = origin,
-		facing = facing,
-		damage = e.cfg.Damage,
-		candidates = {},
-		resolved = {},
-	}
-	local range = e.cfg.AttackRange + Config.Player.BodyRadius
-	for _, p in ctx.Characters.alivePlayers() do
-		local root = ctx.Characters.rootOf(p)
-		if root and inStrikeArc(origin, facing, root.Position, range, e.cfg.AttackArc, 4) then
-			pending.candidates[p] = true
-		end
-	end
-	table.insert(pendingStrikes, pending)
-	-- reports that arrived before the server reached StrikeT
-	local early = e.earlyReports[e.strikeId]
-	if early then
-		for p, outcome in early do
-			resolve(pending, p, outcome)
-		end
-		e.earlyReports[e.strikeId] = nil
-	end
-	setState(e, "Strike")
-	-- small forward lurch with the slam
-	e.knock += facing * 10
-end
-
-function EnemyService.report(player, model, strikeId, outcome)
-	local e = EnemyService.list[model]
-	if not e or typeof(strikeId) ~= "number" then
-		return
-	end
-	if outcome ~= "parry" and outcome ~= "dodge" and outcome ~= "hurt" and outcome ~= "miss" then
-		return
-	end
-	for _, pending in pendingStrikes do
-		if pending.enemy == e and pending.id == strikeId then
-			resolve(pending, player, outcome)
-			return
-		end
-	end
-	if strikeId == e.strikeId and e.state == "Windup" then
-		e.earlyReports[strikeId] = e.earlyReports[strikeId] or {}
-		e.earlyReports[strikeId][player] = outcome
-	end
-end
-
-local function nearestPlayer(pos)
+function api.nearestPlayer(pos)
 	local best, bestD = nil, math.huge
 	for _, p in ctx.Characters.alivePlayers() do
 		local root = ctx.Characters.rootOf(p)
@@ -459,11 +423,37 @@ local function nearestPlayer(pos)
 	return best, bestD
 end
 
--- Steering: seek the target, slide around the anvil, keep space between enemies.
-local function steer(e, targetPos)
+function api.alivePlayers()
+	return ctx.Characters.alivePlayers()
+end
+
+function api.face(e, pos, sharpness, dt)
+	e.yaw = MathUtil.dampAngle(e.yaw, MathUtil.yawFromDir(flatDir(e.root.Position, pos)), sharpness, dt)
+end
+
+function api.passive()
+	return EnemyService.passive
+end
+
+function api.spawn(kind, pos, wave)
+	return EnemyService.spawn(kind, pos, wave)
+end
+
+function api.threats()
+	return ctx.Threats
+end
+
+function api.enemies()
+	return EnemyService.list
+end
+
+-- Steering: seek a point, slide around the anvil, keep space between enemies. Returns a unit vector.
+function api.steer(e, targetPos, away)
 	local pos = e.root.Position
 	local desired = flatDir(pos, targetPos)
-	-- anvil avoidance
+	if away then
+		desired = -desired
+	end
 	local toAnvil = Vector3.new(ArenaLayout.AnvilPos.X - pos.X, 0, ArenaLayout.AnvilPos.Z - pos.Z)
 	local anvilDist = toAnvil.Magnitude
 	local avoidR = ArenaLayout.AnvilRadius + e.cfg.Radius + 1
@@ -475,7 +465,12 @@ local function steer(e, targetPos)
 		local w = math.clamp((avoidR + 6 - anvilDist) / 6, 0, 1)
 		desired = (desired * (1 - w) + side * w)
 	end
-	-- separation
+	-- keep away from the edge (enemies only fall when knocked)
+	local flatPos = Vector3.new(pos.X, 0, pos.Z)
+	local edge = flatPos.Magnitude - (ArenaLayout.Radius - 6)
+	if edge > 0 then
+		desired += -flatPos.Unit * math.clamp(edge / 4, 0, 1.5)
+	end
 	local sep = Vector3.zero
 	for _, o in EnemyService.list do
 		if o ~= e and o.state ~= "Dead" then
@@ -494,6 +489,36 @@ local function steer(e, targetPos)
 	return desired
 end
 
+-- Begin an attack from Config.Enemy[kind].Attacks[name] against `target` (a player).
+function api.startAttack(e, name, target, extra)
+	local a = e.cfg.Attacks[name]
+	local windup = a.windup * e.windupScale * (if e.phase >= 2 then 0.85 else 1)
+	e.attack = a
+	e.attackName = name
+	e.target = target
+	e.strikeT = now() + windup
+	e.mem.attackExtra = extra
+	setState(e, "Windup", { StrikeT = e.strikeT, Attack = name })
+	e.threatId = ctx.Threats.strike({
+		enemy = e,
+		shape = a.shape,
+		range = a.range,
+		arc = a.arc,
+		length = a.length,
+		width = a.width,
+		radius = a.radius,
+		inner = a.inner,
+		outer = a.outer,
+		t = e.strikeT,
+		damage = math.floor(a.damage * e.damageScale + 0.5),
+		parryable = a.parryable,
+		visualOnly = a.visualOnly,
+		attack = name,
+	})
+end
+
+------------------------------------------------------------------------ update
+
 local function update(e, dt)
 	if e.state == "Dead" then
 		e.knock *= math.exp(-4 * dt)
@@ -501,12 +526,9 @@ local function update(e, dt)
 		return
 	end
 	local t = now()
-	local timeScale = if t < e.slowUntil then 0.25 else 1
-	local sdt = dt * timeScale
 	local cfg = e.cfg
 	local pos = e.root.Position
-	local move = Vector3.zero
-	local turnSharp = cfg.TurnSharpness
+	local behavior = Behaviors[e.kind]
 
 	if pos.Y < ArenaLayout.KillY then
 		die(e, nil, "RingOut")
@@ -521,7 +543,7 @@ local function update(e, dt)
 			return
 		end
 	end
-	-- frozen solid: no movement, and every timer pauses
+	-- frozen solid: no movement, every timer pauses
 	if t < e.frozenUntil then
 		e.stateT += dt
 		e.cooldownUntil += dt
@@ -531,58 +553,62 @@ local function update(e, dt)
 		e.lv.PlaneVelocity = Vector2.new(e.knock.X, e.knock.Z)
 		return
 	end
-	local chill = if t < e.chillUntil then 0.65 else 1
-	timeScale *= chill
-	sdt = dt * timeScale
+
+	local timeScale = if t < e.slowUntil then 0.25 else 1
+	if t < e.chillUntil then
+		timeScale *= 0.65
+	end
+	local sdt = dt * timeScale
+	local move = Vector3.zero
 
 	local state = e.state
 	if state == "Spawn" then
-		if t - e.stateT >= cfg.SpawnTime then
+		if t - e.stateT >= (cfg.SpawnTime or 1) then
 			setState(e, "Chase")
 		end
 	elseif state == "Chase" then
-		local target, dist = nearestPlayer(pos)
-		e.target = target
-		if target then
-			local troot = ctx.Characters.rootOf(target)
-			local tpos = troot.Position
-			local faceDir = flatDir(pos, tpos)
-			e.yaw = MathUtil.dampAngle(e.yaw, MathUtil.yawFromDir(faceDir), turnSharp, sdt)
-			if dist > cfg.Engage then
-				move = steer(e, tpos) * cfg.MoveSpeed
-			else
-				move = steer(e, pos) * cfg.MoveSpeed * 0.3 -- just separation when in range
-			end
-			if dist <= cfg.Engage and t >= e.cooldownUntil and not EnemyService.passive then
-				e.strikeId += 1
-				e.strikeT = t + e.windup
-				setState(e, "Windup", { StrikeT = e.strikeT, StrikeId = e.strikeId, Target = target.UserId })
-			end
+		if behavior then
+			move = behavior.chase(e, sdt, api) or Vector3.zero
 		end
 	elseif state == "Windup" then
-		local progress = (t - e.stateT) / math.max(e.windup, 0.01)
-		if progress < cfg.TrackUntil and e.target and ctx.Characters.isAlive(e.target) then
+		local a = e.attack
+		local progress = (t - e.stateT) / math.max(e.strikeT - e.stateT, 0.01)
+		if a and progress < (a.track or 0) and e.target and ctx.Characters.isAlive(e.target) then
 			local troot = ctx.Characters.rootOf(e.target)
 			if troot then
-				e.yaw = MathUtil.dampAngle(e.yaw, MathUtil.yawFromDir(flatDir(pos, troot.Position)), turnSharp * 0.8, sdt)
+				api.face(e, troot.Position, cfg.TurnSharpness * 0.9, sdt)
 			end
 		end
+		if behavior and behavior.windup then
+			move = behavior.windup(e, sdt, api) or Vector3.zero
+		end
 		if t >= e.strikeT then
-			beginStrike(e)
+			setState(e, "Strike")
+			e.threatId = nil
+			if a and a.lurch then
+				e.knock += MathUtil.dirFromYaw(e.yaw) * a.lurch
+			end
+			if behavior and behavior.onStrike then
+				behavior.onStrike(e, api)
+			end
 		end
 	elseif state == "Strike" then
-		if t - e.stateT >= 0.25 then
+		if behavior and behavior.strike then
+			move = behavior.strike(e, sdt, api) or Vector3.zero
+		end
+		if t - e.stateT >= (e.attack and e.attack.strike or 0.25) then
 			setState(e, "Recover")
 		end
 	elseif state == "Recover" then
-		if t - e.stateT >= cfg.Recover then
-			e.cooldownUntil = t + cfg.Cooldown * (0.7 + math.random() * 0.6)
+		if t - e.stateT >= (e.attack and e.attack.recover or 0.6) then
+			local cd = cfg.Cooldown * (0.7 + math.random() * 0.6) * (if e.phase >= 2 then 0.75 else 1)
+			e.cooldownUntil = t + cd
 			setState(e, "Chase")
 		end
 	elseif state == "Stunned" then
 		if t >= e.stunUntil then
 			e.cooldownUntil = t + 0.6
-			setState(e, "Chase")
+			setState(e, "Chase", { Broken = false })
 		end
 	elseif state == "Flinch" then
 		if t >= e.flinchUntil then
@@ -590,13 +616,14 @@ local function update(e, dt)
 		end
 	end
 
-	-- slow time also stretches the state timers
+	-- slow time also stretches the state timers (and the strike the clients are waiting for)
 	if timeScale < 1 then
 		local lost = dt - sdt
 		e.stateT += lost
 		if e.strikeT and e.state == "Windup" then
 			e.strikeT += lost
 			e.model:SetAttribute("StrikeT", e.strikeT)
+			ctx.Threats.retime(e.threatId, e.strikeT)
 		end
 		e.stunUntil += lost
 		e.flinchUntil += lost
@@ -612,29 +639,16 @@ local function update(e, dt)
 	e.ao.CFrame = CFrame.Angles(0, e.yaw, 0)
 end
 
-local function updatePending()
-	local t = now()
-	for i = #pendingStrikes, 1, -1 do
-		local pending = pendingStrikes[i]
-		if t - pending.t > Config.Enemy.StrikeReportTimeout then
-			for p in pending.candidates do
-				if not pending.resolved[p] then
-					resolve(pending, p, "timeout")
-				end
-			end
-			table.remove(pendingStrikes, i)
-		end
-	end
-end
-
 function EnemyService.init(context)
 	ctx = context
 	folder = workspace:WaitForChild("Enemies")
 	RunService.Heartbeat:Connect(function(dt)
 		for _, e in EnemyService.list do
-			update(e, dt)
+			local ok, err = pcall(update, e, dt)
+			if not ok then
+				warn("[Aether Forge] enemy update error: ", err)
+			end
 		end
-		updatePending()
 	end)
 end
 

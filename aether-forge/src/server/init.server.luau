@@ -10,6 +10,7 @@ local WaveService = require(script.WaveService)
 local CombatService = require(script.CombatService)
 local ForgeService = require(script.ForgeService)
 local Procs = require(script.Procs)
+local Threats = require(script.Threats)
 
 ArenaBuilder.setupCollisionGroups()
 ArenaBuilder.setupLighting()
@@ -23,9 +24,11 @@ local ctx = {
 	Combat = CombatService,
 	Forge = ForgeService,
 	Procs = Procs,
+	Threats = Threats,
 }
 
 CharacterService.init(ctx)
+Threats.init(ctx)
 EnemyService.init(ctx)
 CrystalService.init(ctx)
 CombatService.init(ctx)

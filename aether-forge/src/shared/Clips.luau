@@ -396,6 +396,27 @@ Brute.clips = {}
 for name, r in braw do
 	Brute.clips[name] = AnimCore.compile(r, Brute.Idle)
 end
+-- which clips each attack uses: { windup, strike, recover }
+Brute.attackClips = { Smash = { "Windup", "Strike", "Recover" } }
+
+-- Scale the translation part of every joint value in a raw clip (for bigger rigs).
+local function scaleRaw(r, k)
+	local out = { length = r.length, loop = r.loop, keys = {} }
+	for i, key in r.keys do
+		local pose = {}
+		for joint, v in key.pose do
+			local nv = table.clone(v)
+			for c = 4, 6 do
+				if nv[c] then
+					nv[c] *= k
+				end
+			end
+			pose[joint] = nv
+		end
+		out.keys[i] = { t = key.t, ease = key.ease, arc = key.arc, pose = pose }
+	end
+	return out
+end
 
 -- st = { t, speed, phase }
 function Brute.locomotion(st)
@@ -429,6 +450,239 @@ function Brute.stunned(t)
 	p.j.LShoulder = CFrame.Angles(math.rad(-4 - sin(t * 3) * 6), 0, math.rad(-4))
 	p.j.RElbow = CFrame.Angles(math.rad(8), 0, 0)
 	p.j.LElbow = CFrame.Angles(math.rad(8), 0, 0)
+	return p
+end
+
+------------------------------------------------------------------------------------------------
+-- Skitter (crystal hound)
+------------------------------------------------------------------------------------------------
+local Skitter = {}
+Clips.Skitter = Skitter
+
+Skitter.Idle = P({
+	Root = { 0, 0, 0, 0, -0.1, 0 },
+	Neck = { 6, 0, 0 },
+	Tail = { 20, 0, 0 },
+	FRHip = { 0, 0, 0 },
+	FLHip = { 0, 0, 0 },
+	BRHip = { 0, 0, 0 },
+	BLHip = { 0, 0, 0 },
+})
+
+local sraw = {}
+sraw.Windup = {
+	length = 1,
+	keys = {
+		{ t = 0, ease = "outQuad", pose = { Root = { 8, 0, 0, 0, -0.35, 0.3 }, Neck = { -10, 0, 0 }, Tail = { 35, 0, 0 }, FRHip = { 30, 0, 0 }, FLHip = { 30, 0, 0 }, BRHip = { -25, 0, 0 }, BLHip = { -25, 0, 0 } } },
+		{ t = 1, ease = "linear", pose = { Root = { 12, 0, 0, 0, -0.55, 0.45 }, Neck = { -14, 0, 0 }, Tail = { 45, 0, 0 } } },
+	},
+}
+sraw.Strike = {
+	length = 0.24,
+	keys = {
+		{ t = 0, ease = "linear", pose = { Root = { 12, 0, 0, 0, -0.55, 0.45 }, Neck = { -14, 0, 0 }, Tail = { 45, 0, 0 }, FRHip = { 30, 0, 0 }, FLHip = { 30, 0, 0 }, BRHip = { -25, 0, 0 }, BLHip = { -25, 0, 0 } } },
+		{ t = 0.06, ease = "outCubic", pose = { Root = { -14, 0, 0, 0, 0.35, -0.3 }, Neck = { 18, 0, 0 }, Tail = { -10, 0, 0 }, FRHip = { 75, 0, 0 }, FLHip = { 75, 0, 0 }, BRHip = { -60, 0, 0 }, BLHip = { -60, 0, 0 } } },
+		{ t = 0.24, ease = "linear", pose = { Root = { -8, 0, 0, 0, 0.1, -0.2 } } },
+	},
+}
+sraw.Recover = {
+	length = 0.55,
+	keys = {
+		{ t = 0, ease = "linear", pose = { Root = { -8, 0, 0, 0, 0.1, -0.2 }, Neck = { 18, 0, 0 }, Tail = { -10, 0, 0 }, FRHip = { 75, 0, 0 }, FLHip = { 75, 0, 0 }, BRHip = { -60, 0, 0 }, BLHip = { -60, 0, 0 } } },
+		{ t = 0.55, ease = "inOut", pose = { Root = { 0, 0, 0, 0, -0.1, 0 }, Neck = { 6, 0, 0 }, Tail = { 20, 0, 0 }, FRHip = { 0, 0, 0 }, FLHip = { 0, 0, 0 }, BRHip = { 0, 0, 0 }, BLHip = { 0, 0, 0 } } },
+	},
+}
+sraw.Spawn = {
+	length = 1,
+	keys = {
+		{ t = 0, ease = "linear", pose = { Root = { 20, 0, 0, 0, -2.2, 0 } } },
+		{ t = 1, ease = "outCubic", pose = { Root = { 0, 0, 0, 0, -0.1, 0 } } },
+	},
+}
+Skitter.clips = {}
+for name, r in sraw do
+	Skitter.clips[name] = AnimCore.compile(r, Skitter.Idle)
+end
+Skitter.attackClips = { Pounce = { "Windup", "Strike", "Recover" } }
+
+function Skitter.locomotion(st)
+	local p = AnimCore.copy(Skitter.Idle)
+	local breathe = sin(st.t * 3)
+	AnimCore.addPre(p, "Root", CFrame.new(0, breathe * 0.04, 0))
+	AnimCore.addPre(p, "Tail", CFrame.Angles(0, math.rad(sin(st.t * 4) * 15), 0))
+	local w = math.clamp(st.speed / 18, 0, 1)
+	if w > 0.02 then
+		local ph = st.phase
+		local s = sin(ph)
+		-- gallop: front pair and back pair alternate
+		AnimCore.addPre(p, "FRHip", CFrame.Angles(math.rad(s * 40 * w), 0, 0))
+		AnimCore.addPre(p, "FLHip", CFrame.Angles(math.rad(sin(ph + 0.4) * 40 * w), 0, 0))
+		AnimCore.addPre(p, "BRHip", CFrame.Angles(math.rad(-s * 40 * w), 0, 0))
+		AnimCore.addPre(p, "BLHip", CFrame.Angles(math.rad(-sin(ph + 0.4) * 40 * w), 0, 0))
+		AnimCore.addPre(p, "Root", CFrame.new(0, abs(cos(ph)) * 0.3 * w, 0) * CFrame.Angles(math.rad(s * 6 * w - 6 * w), 0, 0))
+		AnimCore.addPre(p, "Neck", CFrame.Angles(math.rad(-s * 8 * w), 0, 0))
+	end
+	return p
+end
+Skitter.cycleDistance = 6
+
+function Skitter.stunned(t)
+	local p = AnimCore.copy(Skitter.Idle)
+	p.j.Root = CFrame.new(0, -0.45, 0) * CFrame.Angles(math.rad(6), 0, math.rad(sin(t * 6) * 10))
+	p.j.Neck = CFrame.Angles(math.rad(25), math.rad(sin(t * 5) * 25), 0)
+	p.j.Tail = CFrame.Angles(math.rad(-20), 0, 0)
+	return p
+end
+
+------------------------------------------------------------------------------------------------
+-- Caster (Shard Seer)
+------------------------------------------------------------------------------------------------
+local Caster = {}
+Clips.Caster = Caster
+
+Caster.Idle = P({
+	Root = { 0, 0, 0, 0, 0.6, 0 },
+	Waist = { 0, 0, 0 },
+	Neck = { 4, 0, 0 },
+	RShoulder = { 15, 0, 25 },
+	RElbow = { 30, 0, 0 },
+	LShoulder = { 15, 0, -25 },
+	LElbow = { 30, 0, 0 },
+})
+
+local craw = {}
+craw.CastWindup = {
+	length = 1,
+	keys = {
+		{ t = 0, ease = "outQuad", pose = { Root = { 6, 0, 0, 0, 0.9, 0.2 }, Waist = { 8, 0, 0 }, RShoulder = { 70, 30, 30 }, RElbow = { 70, 0, 0 }, LShoulder = { 70, -30, -30 }, LElbow = { 70, 0, 0 } } },
+		{ t = 1, ease = "linear", pose = { Root = { 10, 0, 0, 0, 1.05, 0.3 }, Waist = { 12, 0, 0 }, RShoulder = { 95, 20, 20 }, RElbow = { 50, 0, 0 }, LShoulder = { 95, -20, -20 }, LElbow = { 50, 0, 0 } } },
+	},
+}
+craw.CastStrike = {
+	length = 0.25,
+	keys = {
+		{ t = 0, ease = "linear", pose = { Root = { 10, 0, 0, 0, 1.05, 0.3 }, Waist = { 12, 0, 0 }, RShoulder = { 95, 20, 20 }, RElbow = { 50, 0, 0 }, LShoulder = { 95, -20, -20 }, LElbow = { 50, 0, 0 } } },
+		{ t = 0.06, ease = "outExpo", pose = { Root = { -10, 0, 0, 0, 0.7, -0.3 }, Waist = { -14, 0, 0 }, RShoulder = { 90, 6, 6 }, RElbow = { 0, 0, 0 }, LShoulder = { 90, -6, -6 }, LElbow = { 0, 0, 0 } } },
+		{ t = 0.25, ease = "linear", pose = { Root = { -6, 0, 0, 0, 0.7, -0.2 } } },
+	},
+}
+craw.CastRecover = {
+	length = 0.7,
+	keys = {
+		{ t = 0, ease = "linear", pose = { Root = { -6, 0, 0, 0, 0.7, -0.2 }, Waist = { -14, 0, 0 }, RShoulder = { 90, 6, 6 }, RElbow = { 0, 0, 0 }, LShoulder = { 90, -6, -6 }, LElbow = { 0, 0, 0 } } },
+		{ t = 0.7, ease = "inOut", pose = { Root = { 0, 0, 0, 0, 0.6, 0 }, Waist = { 0, 0, 0 }, RShoulder = { 15, 0, 25 }, RElbow = { 30, 0, 0 }, LShoulder = { 15, 0, -25 }, LElbow = { 30, 0, 0 } } },
+	},
+}
+craw.Spawn = {
+	length = 1,
+	keys = {
+		{ t = 0, ease = "linear", pose = { Root = { 0, 0, 0, 0, -3.5, 0 }, RShoulder = { 0, 0, 80 }, LShoulder = { 0, 0, -80 } } },
+		{ t = 1, ease = "outCubic", pose = { Root = { 0, 0, 0, 0, 0.6, 0 }, RShoulder = { 15, 0, 25 }, LShoulder = { 15, 0, -25 } } },
+	},
+}
+Caster.clips = {}
+for name, r in craw do
+	Caster.clips[name] = AnimCore.compile(r, Caster.Idle)
+end
+Caster.attackClips = {
+	Bolt = { "CastWindup", "CastStrike", "CastRecover" },
+	Volley = { "CastWindup", "CastStrike", "CastRecover" },
+}
+
+function Caster.locomotion(st)
+	local p = AnimCore.copy(Caster.Idle)
+	local bob = sin(st.t * 2)
+	AnimCore.addPre(p, "Root", CFrame.new(0, bob * 0.25, 0) * CFrame.Angles(math.rad(-math.clamp(st.speed, 0, 12) * 0.8), 0, 0))
+	AnimCore.addPre(p, "RShoulder", CFrame.Angles(math.rad(bob * 6), 0, 0))
+	AnimCore.addPre(p, "LShoulder", CFrame.Angles(math.rad(-bob * 6), 0, 0))
+	return p
+end
+Caster.cycleDistance = 10
+
+function Caster.stunned(t)
+	local p = AnimCore.copy(Caster.Idle)
+	p.j.Root = CFrame.new(0, 0.1, 0) * CFrame.Angles(math.rad(15), 0, math.rad(sin(t * 4) * 12))
+	p.j.Neck = CFrame.Angles(math.rad(30), math.rad(sin(t * 3) * 30), 0)
+	p.j.RShoulder = CFrame.Angles(0, 0, math.rad(5))
+	p.j.LShoulder = CFrame.Angles(0, 0, math.rad(-5))
+	return p
+end
+
+------------------------------------------------------------------------------------------------
+-- Warden (boss): the Brute's clips at twice the scale, plus a spin and a roar
+------------------------------------------------------------------------------------------------
+local Warden = {}
+Clips.Warden = Warden
+local WK = 2
+
+Warden.Idle = Brute.Idle
+local wraw = {}
+for name, r in braw do
+	wraw[name] = scaleRaw(r, WK)
+end
+wraw.SweepWindup = {
+	length = 1,
+	keys = {
+		{ t = 0, ease = "outQuad", pose = { Root = { 0, 0, 0, 0, -0.6, 0 }, Waist = { -10, -55, 0 }, Neck = { 8, 40, 0 }, RShoulder = { 20, 0, 95 }, RElbow = { 10, 0, 0 }, LShoulder = { 20, 0, -95 }, LElbow = { 10, 0, 0 } } },
+		{ t = 1, ease = "linear", pose = { Root = { 0, -15, 0, 0, -0.8, 0 }, Waist = { -12, -70, 0 }, Neck = { 8, 50, 0 } } },
+	},
+}
+wraw.SweepStrike = {
+	length = 0.5,
+	keys = {
+		{ t = 0, ease = "linear", pose = { Root = { 0, -15, 0, 0, -0.8, 0 }, Waist = { -12, -70, 0 }, Neck = { 8, 50, 0 }, RShoulder = { 20, 0, 95 }, RElbow = { 10, 0, 0 }, LShoulder = { 20, 0, -95 }, LElbow = { 10, 0, 0 } } },
+		{ t = 0.12, ease = "linear", pose = { Root = { 0, 100, 0, 0, -0.6, 0 }, Waist = { -12, 20, 0 }, Neck = { 8, -20, 0 } } },
+		{ t = 0.24, ease = "linear", pose = { Root = { 0, 215, 0, 0, -0.6, 0 } } },
+		{ t = 0.36, ease = "linear", pose = { Root = { 0, 330, 0, 0, -0.6, 0 }, Waist = { -12, 30, 0 } } },
+		{ t = 0.5, ease = "outQuad", pose = { Root = { 0, 360, 0, 0, -0.6, 0 }, Waist = { -14, 10, 0 }, Neck = { 10, 0, 0 } } },
+	},
+}
+wraw.SweepRecover = {
+	length = 0.8,
+	keys = {
+		{ t = 0, ease = "linear", pose = { Root = { 0, 0, 0, 0, -0.6, 0 }, Waist = { -14, 10, 0 }, Neck = { 10, 0, 0 }, RShoulder = { 20, 0, 95 }, RElbow = { 10, 0, 0 }, LShoulder = { 20, 0, -95 }, LElbow = { 10, 0, 0 } } },
+		{ t = 0.8, ease = "inOut", pose = { Root = { 0, 0, 0 }, Waist = { -16, 0, 0 }, Neck = { 14, 0, 0 }, RShoulder = { 8, 0, 8 }, RElbow = { 16, 0, 0 }, LShoulder = { 8, 0, -8 }, LElbow = { 16, 0, 0 } } },
+	},
+}
+wraw.RoarWindup = {
+	length = 1,
+	keys = {
+		{ t = 0, ease = "outQuad", pose = { Root = { 10, 0, 0, 0, 0.4, 0.6 }, Waist = { 25, 0, 0 }, Neck = { -30, 0, 0 }, RShoulder = { 130, 0, 60 }, RElbow = { 30, 0, 0 }, LShoulder = { 130, 0, -60 }, LElbow = { 30, 0, 0 } } },
+		{ t = 1, ease = "linear", pose = { Root = { 12, 0, 0, 0, 0.6, 0.8 }, Waist = { 30, 0, 0 }, Neck = { -35, 0, 0 } } },
+	},
+}
+wraw.RoarStrike = {
+	length = 0.4,
+	keys = {
+		{ t = 0, ease = "linear", pose = { Root = { 12, 0, 0, 0, 0.6, 0.8 }, Waist = { 30, 0, 0 }, Neck = { -35, 0, 0 }, RShoulder = { 130, 0, 60 }, RElbow = { 30, 0, 0 }, LShoulder = { 130, 0, -60 }, LElbow = { 30, 0, 0 } } },
+		{ t = 0.08, ease = "outExpo", pose = { Root = { -6, 0, 0, 0, -0.6, -0.4 }, Waist = { -20, 0, 0 }, Neck = { 10, 0, 0 }, RShoulder = { 160, 0, 30 }, RElbow = { 5, 0, 0 }, LShoulder = { 160, 0, -30 }, LElbow = { 5, 0, 0 } } },
+		{ t = 0.4, ease = "linear", pose = { Root = { -4, 0, 0, 0, -0.5, -0.3 } } },
+	},
+}
+wraw.RoarRecover = {
+	length = 0.6,
+	keys = {
+		{ t = 0, ease = "linear", pose = { Root = { -4, 0, 0, 0, -0.5, -0.3 }, Waist = { -20, 0, 0 }, Neck = { 10, 0, 0 }, RShoulder = { 160, 0, 30 }, RElbow = { 5, 0, 0 }, LShoulder = { 160, 0, -30 }, LElbow = { 5, 0, 0 } } },
+		{ t = 0.6, ease = "inOut", pose = { Root = { 0, 0, 0 }, Waist = { -16, 0, 0 }, Neck = { 14, 0, 0 }, RShoulder = { 8, 0, 8 }, RElbow = { 16, 0, 0 }, LShoulder = { 8, 0, -8 }, LElbow = { 16, 0, 0 } } },
+	},
+}
+Warden.clips = {}
+for name, r in wraw do
+	Warden.clips[name] = AnimCore.compile(r, Warden.Idle)
+end
+Warden.attackClips = {
+	Slam = { "Windup", "Strike", "Recover" },
+	Sweep = { "SweepWindup", "SweepStrike", "SweepRecover" },
+	Barrage = { "RoarWindup", "RoarStrike", "RoarRecover" },
+	Summon = { "RoarWindup", "RoarStrike", "RoarRecover" },
+}
+function Warden.locomotion(st)
+	return Brute.locomotion({ t = st.t, speed = st.speed * 1.3, phase = st.phase })
+end
+Warden.cycleDistance = 16
+function Warden.stunned(t)
+	local p = Brute.stunned(t)
+	p.j.Root = CFrame.new(0, -1.0, 0.6) * p.j.Root.Rotation
 	return p
 end
 
