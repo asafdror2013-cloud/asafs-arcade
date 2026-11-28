@@ -5,9 +5,11 @@
 local ROOT, API_PATH, TREE_PATH = ARGS[1], ARGS[2], ARGS[3]
 local SECONDS = tonumber(ARGS[4] or "60")
 local STYLE = ARGS[5] or "good"
+local MODE = ARGS[6]
 
 local Emu = loadchunk(readfile(ROOT .. "/tools/emu/roblox.luau"), "emu")()
 local game = Emu.init(API_PATH, ROOT .. "/tools/preview/shim.luau")
+Emu.mode = MODE
 local Enum = Emu.Enum
 local workspace = Emu.workspace
 local NOT_SCRIPTABLE = { Technology = true }
@@ -214,7 +216,13 @@ end
 stats.hurts, stats.defeats, stats.resets, stats.waveClears, stats.crystals, stats.parried = 0, 0, 0, 0, 0, 0
 Emu.spawnIn("client", function()
 	local net = game:GetService("ReplicatedStorage"):WaitForChild("AetherNet")
+	stats.fx = {}
 	net.Fx.OnClientEvent:Connect(function(kind, data)
+		local key = kind
+		if kind == "Threat" then
+			key = "Threat:" .. tostring(data.attack or data.element or data.shape)
+		end
+		stats.fx[key] = (stats.fx[key] or 0) + 1
 		if kind == "PlayerHurt" then
 			stats.hurts += 1
 		elseif kind == "CrystalBreak" then
@@ -286,6 +294,14 @@ print(string.format(
 ))
 print(string.format("hurts %d | server-confirmed parries %d | crystals broken %d | waves cleared %d | defeats %d | resets %d",
 	stats.hurts, stats.parried, stats.crystals, stats.waveClears, stats.defeats, stats.resets))
+do
+	local keys = {}
+	for k, n in stats.fx do
+		table.insert(keys, k .. "=" .. n)
+	end
+	table.sort(keys)
+	print("fx: " .. table.concat(keys, " "))
+end
 if Emu.summary then
 	Emu.summary(stats)
 end

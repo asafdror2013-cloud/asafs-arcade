@@ -31,6 +31,7 @@ local combat
 local elemOre = {}
 local buildList, weaponLabel, forgeHint
 local toastLabel, toastT = nil, 99
+local bossBox, bossName, bossFill, bossTrail, bossBreak, bossTrailFrac = nil, nil, nil, nil, nil, 1
 local dashPips = {}
 
 local function label(parent, text, size, font, color, props)
@@ -184,6 +185,25 @@ local function build()
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	stroke(forgeHint, 1.2)
+
+	-- boss bar (top center, under the wave text)
+	bossBox = frame(gui, UDim2.fromOffset(560, 46), UDim2.new(0.5, -280, 0, 62), Color3.new(0, 0, 0), 1)
+	bossName = label(bossBox, "", 16, Enum.Font.GothamBlack, Color3.fromRGB(230, 200, 255), {
+		Size = UDim2.new(1, 0, 0, 18),
+	})
+	stroke(bossName, 2)
+	local bback = frame(bossBox, UDim2.new(1, 0, 0, 16), UDim2.fromOffset(0, 20), Color3.fromRGB(16, 12, 24), 0.1)
+	corner(bback, 4)
+	stroke(bback, 1.5, Color3.fromRGB(176, 90, 255), 0.2)
+	bossTrail = frame(bback, UDim2.fromScale(1, 1), nil, Color3.new(1, 1, 1), 0.2)
+	corner(bossTrail, 4)
+	bossFill = frame(bback, UDim2.fromScale(1, 1), nil, Color3.fromRGB(176, 90, 255))
+	corner(bossFill, 4)
+	local bbreakBack = frame(bossBox, UDim2.new(0.5, 0, 0, 5), UDim2.new(0.25, 0, 0, 40), Color3.fromRGB(16, 12, 24), 0.2)
+	corner(bbreakBack, 2)
+	bossBreak = frame(bbreakBack, UDim2.fromScale(0, 1), nil, P.Gold)
+	corner(bossBreak, 2)
+	bossBox.Visible = false
 
 	-- toast (short messages)
 	toastLabel = label(gui, "", 18, Enum.Font.GothamBlack, Color3.new(1, 1, 1), {
@@ -367,6 +387,28 @@ function Hud.update(dt)
 			forgeHint.TextColor3 = Color3.fromRGB(170, 180, 200)
 		end
 	end
+	-- boss
+	local boss = nil
+	local enemiesFolder = workspace:FindFirstChild("Enemies")
+	for _, m in (if enemiesFolder then enemiesFolder:GetChildren() else {}) do
+		if m:GetAttribute("Kind") == "Warden" and m:GetAttribute("State") ~= "Dead" then
+			boss = m
+		end
+	end
+	bossBox.Visible = boss ~= nil
+	if boss then
+		local frac = math.clamp((boss:GetAttribute("HP") or 0) / math.max(boss:GetAttribute("MaxHP") or 1, 1), 0, 1)
+		bossFill.Size = UDim2.fromScale(frac, 1)
+		bossTrailFrac = if bossTrailFrac < frac then frac else MathUtil.damp(bossTrailFrac, frac, 2.5, dt)
+		bossTrail.Size = UDim2.fromScale(bossTrailFrac, 1)
+		local broken = boss:GetAttribute("Broken") == true
+		bossBreak.Size = UDim2.fromScale(if broken then 1 else math.clamp(boss:GetAttribute("Break") or 0, 0, 1), 1)
+		bossBreak.BackgroundColor3 = if broken then Color3.new(1, 1, 1) else P.Gold
+		local phase = boss:GetAttribute("Phase") or 1
+		bossName.Text = string.upper(boss:GetAttribute("BossName") or "Boss") .. (if phase >= 2 then "  ·  ENRAGED" else "") .. (if broken then "  ·  BROKEN" else "")
+		bossFill.BackgroundColor3 = if phase >= 2 then Color3.fromRGB(255, 80, 120) else Color3.fromRGB(176, 90, 255)
+	end
+
 	toastT += dt
 	local ta = if toastT < 1.4 then 0 else math.clamp((toastT - 1.4) / 0.4, 0, 1)
 	toastLabel.TextTransparency = ta

@@ -1,10 +1,9 @@
 --!nonstrict
--- EnemyViews: everything the player sees of an enemy. Animation follows the server's timestamped
--- states (so every client agrees on when a strike lands) and adds local feel on top:
---   * ground telegraph: the strike zone fills up as the windup runs out
---   * glint: a bright flash + ping right as the parry window opens (parry on the flash)
---   * hit flash + hitstop freeze + flinch when you hit it
---   * stun stars, HP bar, death shatter
+-- EnemyViews: everything the player sees of an enemy body. Animation follows the server's
+-- timestamped states and the current Attack (so every client agrees on timing), with local feel on
+-- top: hit flash + hitstop freeze + flinch, windup glow, stun stars, status effects (burning,
+-- chilled, frozen in ice), HP bar, and a death shatter in the enemy's own colors.
+-- Telegraphs, the parry glint and hit resolution live in Threats.
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AetherForge")
 local Config = require(Shared.Config)
@@ -16,98 +15,22 @@ local RigAnimator = require(script.Parent.RigAnimator)
 local Effects = require(script.Parent.Effects)
 local Sfx = require(script.Parent.Sfx)
 local Clock = require(script.Parent.Clock)
+local CameraRig = require(script.Parent.CameraRig)
 
 local EnemyViews = {}
 EnemyViews.views = {} -- [model] = view
 
-local TELE_SLICES = 9
 local MOLTEN = Config.Palette.Molten
-local DANGER = Config.Palette.Danger
+local VIOLET = Color3.fromRGB(176, 90, 255)
 
-local function makeTelegraph()
-	local tg = { fill = {}, edge = {} }
-	for i = 1, TELE_SLICES * 2 do
-		local w = Effects.newPart("Wedge", Vector3.new(0.05, 1, 1), DANGER, Enum.Material.Neon)
-		w.Transparency = 1
-		tg.fill[i] = w
-	end
-	for i = 1, TELE_SLICES + 2 do
-		local b = Effects.newPart("Block", Vector3.new(0.3, 0.08, 1), MOLTEN, Enum.Material.Neon)
-		b.Transparency = 1
-		tg.edge[i] = b
-	end
-	return tg
-end
-
-local function hideTelegraph(tg)
-	for _, p in tg.fill do
-		p.Transparency = 1
-	end
-	for _, p in tg.edge do
-		p.Transparency = 1
-	end
-end
-
-local function destroyTelegraph(tg)
-	for _, p in tg.fill do
-		p:Destroy()
-	end
-	for _, p in tg.edge do
-		p:Destroy()
-	end
-end
-
--- Draw the strike sector: outline at full range, fill growing with progress.
-local function drawTelegraph(tg, origin, yaw, range, arc, progress, hot)
-	local y = 0.22
-	local center = Vector3.new(origin.X, y, origin.Z)
-	local half = math.rad(arc / 2)
-	local fillR = range * MathUtil.Ease.outQuad(math.clamp(progress, 0, 1))
-	local fillColor = if hot then Color3.fromRGB(255, 230, 200) else DANGER
-	local fillT = if hot then 0.35 else 0.62 - 0.2 * progress
-	for i = 1, TELE_SLICES do
-		local a0 = yaw - half + (i - 1) / TELE_SLICES * half * 2
-		local a1 = yaw - half + i / TELE_SLICES * half * 2
-		local p0 = center + MathUtil.dirFromYaw(a0) * fillR
-		local p1 = center + MathUtil.dirFromYaw(a1) * fillR
-		local w1, w2 = tg.fill[i * 2 - 1], tg.fill[i * 2]
-		if fillR > 0.2 then
-			Effects.triangle(center, p0, p1, w1, w2, 0.05)
-			w1.Color, w2.Color = fillColor, fillColor
-			w1.Transparency, w2.Transparency = fillT, fillT
-		else
-			w1.Transparency, w2.Transparency = 1, 1
-		end
-	end
-	-- outline: arc segments + two side edges
-	for i = 1, TELE_SLICES do
-		local a0 = yaw - half + (i - 1) / TELE_SLICES * half * 2
-		local a1 = yaw - half + i / TELE_SLICES * half * 2
-		local p0 = center + MathUtil.dirFromYaw(a0) * range
-		local p1 = center + MathUtil.dirFromYaw(a1) * range
-		local b = tg.edge[i]
-		b.Size = Vector3.new(0.3, 0.08, (p1 - p0).Magnitude + 0.25)
-		b.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
-		b.Transparency = 0.1
-	end
-	for k = 0, 1 do
-		local a = yaw + (if k == 0 then -half else half)
-		local p1 = center + MathUtil.dirFromYaw(a) * range
-		local b = tg.edge[TELE_SLICES + 1 + k]
-		b.Size = Vector3.new(0.3, 0.08, range)
-		b.CFrame = CFrame.lookAt((center + p1) / 2, p1)
-		b.Transparency = 0.25
-	end
-end
-
-local function makeHpBar(root)
+local function makeHpBar(root, height)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "AF_HP"
 	bb.Adornee = root
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
 	bb.Size = UDim2.fromOffset(90, 9)
-	bb.StudsOffset = Vector3.new(0, 5.2, 0)
+	bb.StudsOffset = Vector3.new(0, height, 0)
 	bb.Enabled = false
 	local back = Instance.new("Frame")
 	back.Size = UDim2.fromScale(1, 1)
@@ -132,24 +55,39 @@ local function makeHpBar(root)
 	return { gui = bb, fill = fill, trail = trail, shown = 0, trailFrac = 1 }
 end
 
+-- the enemy's signature glow color (first neon part)
+local function glowOf(model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+			return d.Color
+		end
+	end
+	return MOLTEN
+end
+
 local function newView(model)
 	local root = model:WaitForChild("Root", 5)
 	if not root then
 		return nil
 	end
 	local kind = model:GetAttribute("Kind") or "Brute"
+	local cfg = Config.Enemy[kind]
+	local rig = Rigs[kind]
+	local height = rig.root.size.Y + 0.6
 	local view = {
 		model = model,
 		root = root,
 		kind = kind,
-		cfg = Config.Enemy[kind],
-		anim = RigAnimator.new(model, Rigs[kind], Clips[kind]),
-		telegraph = makeTelegraph(),
-		hp = makeHpBar(root),
+		cfg = cfg,
+		clips = Clips[kind],
+		boss = cfg.Boss == true,
+		height = height,
+		glow = glowOf(model),
+		anim = RigAnimator.new(model, rig, Clips[kind]),
+		hp = if cfg.Boss then nil else makeHpBar(root, height - rig.root.size.Y / 2 + 0.4),
 		highlight = Instance.new("Highlight"),
 		lastState = nil,
-		glintFor = -1,
-		reportedStrike = model:GetAttribute("StrikeId") or 0,
+		lastAttack = nil,
 		freezeUntil = 0,
 		flashUntil = 0,
 		stars = nil,
@@ -170,11 +108,10 @@ local function newView(model)
 	return view
 end
 
-local function makeStars()
+local function makeStars(n)
 	local stars = {}
-	for i = 1, 3 do
-		local s = Effects.newPart("Block", Vector3.new(0.5, 0.5, 0.5), Config.Palette.Gold)
-		stars[i] = s
+	for i = 1, n do
+		stars[i] = Effects.newPart("Block", Vector3.new(0.5, 0.5, 0.5), Config.Palette.Gold)
 	end
 	return stars
 end
@@ -193,24 +130,35 @@ local function shatter(view)
 		return
 	end
 	view.dead = true
-	hideTelegraph(view.telegraph)
 	removeStars(view)
 	if view.ice then
 		view.ice:Destroy()
 		view.ice = nil
 	end
-	view.hp.gui.Enabled = false
+	if view.fire then
+		view.fire:Destroy()
+		view.fire = nil
+	end
+	if view.hp then
+		view.hp.gui.Enabled = false
+	end
 	local pos = view.root.Position
 	for _, p in view.parts do
 		p.LocalTransparencyModifier = 1
 	end
 	view.highlight.Enabled = false
-	Effects.flash(pos + Vector3.new(0, 3, 0), MOLTEN, 9, 0.2)
-	Effects.debris(pos + Vector3.new(0, 2, 0), { Color3.fromRGB(42, 38, 48), Color3.fromRGB(78, 70, 78) }, 14, 1.3, 38, Enum.Material.Basalt)
-	Effects.debris(pos + Vector3.new(0, 3, 0), { MOLTEN }, 8, 0.6, 46)
-	Effects.sparks(pos + Vector3.new(0, 3, 0), Vector3.yAxis, MOLTEN, 30, 1.3)
-	Effects.shockwave(Vector3.new(pos.X, 0, pos.Z), 10, MOLTEN, 0.4)
-	Sfx.play("EnemyDie")
+	local k = if view.boss then 2.2 else (view.cfg.Radius / 2)
+	local glow = view.glow
+	Effects.flash(pos + Vector3.new(0, 3 * k, 0), glow, 9 * k, 0.22)
+	Effects.debris(pos + Vector3.new(0, 2 * k, 0), { Color3.fromRGB(42, 38, 48), Color3.fromRGB(78, 70, 78) }, math.floor(14 * math.max(k, 0.6)), 1.3 * k, 38, Enum.Material.Basalt)
+	Effects.debris(pos + Vector3.new(0, 3 * k, 0), { glow }, math.floor(8 * math.max(k, 0.6)), 0.6 * k, 46)
+	Effects.sparks(pos + Vector3.new(0, 3 * k, 0), Vector3.yAxis, glow, 30, 1.3)
+	Effects.shockwave(Vector3.new(pos.X, 0, pos.Z), 10 * math.max(k, 0.7), glow, 0.4)
+	if view.boss then
+		CameraRig.shake(0.9)
+		Effects.screenFlash(Color3.new(1, 1, 1), 0.3, 0.4)
+	end
+	Sfx.play("EnemyDie", if view.boss then 1.6 else 1)
 end
 
 -- The local player's hit landed on this enemy: flash white, freeze, flinch.
@@ -221,51 +169,30 @@ function EnemyViews.onLocalHit(model, hitstop, dirWorld, damage, isBig)
 	end
 	view.flashUntil = Clock.real + 0.07
 	view.freezeUntil = Clock.real + hitstop
-	view.anim:freeze(true, if isBig then 0.35 else 0.18)
+	view.anim:freeze(true, (if isBig then 0.35 else 0.18) * (if view.boss then 0.5 else 1))
 	local local_ = view.root.CFrame:VectorToObjectSpace(dirWorld)
-	view.anim:addFlinch(Vector3.new(local_.X, 0, local_.Z), if isBig then 1.2 else 0.7)
-	view.hp.shown = 3
+	view.anim:addFlinch(Vector3.new(local_.X, 0, local_.Z), (if isBig then 1.2 else 0.7) * (if view.boss then 0.3 else 1))
+	if view.hp then
+		view.hp.shown = 3
+	end
 	if damage then
-		local pos = view.root.Position + Vector3.new(0, 4, 0)
+		local pos = view.root.Position + Vector3.new(0, view.height - view.root.Size.Y / 2 - 1, 0)
 		Effects.number(pos, tostring(math.floor(damage + 0.5)), if isBig then Config.Palette.Gold else Color3.new(1, 1, 1), isBig)
 	end
 end
 
-local function updateView(view, dt, simDt, onStrike)
+-- clip names for the current attack: windup, strike, recover
+local function attackClips(view, attack)
+	local map = view.clips.attackClips
+	local entry = map and attack and map[attack]
+	if entry then
+		return entry[1], entry[2], entry[3]
+	end
+	return "Windup", "Strike", "Recover"
+end
+
+local function updateStatus(view, now)
 	local model = view.model
-	if not model.Parent then
-		return false
-	end
-	local state = model:GetAttribute("State")
-	if state == "Dead" then
-		shatter(view)
-		return true
-	end
-	local now = Clock.server()
-	local stateT = model:GetAttribute("StateT") or now
-	local elapsed = now - stateT
-	local cfg = view.cfg
-
-	-- state entry
-	if state ~= view.lastState then
-		if view.lastState == "Stunned" then
-			removeStars(view)
-		end
-		if state == "Stunned" then
-			view.stars = makeStars()
-		end
-		if state == "Strike" then
-			Effects.dust(Vector3.new(view.root.Position.X, 0.3, view.root.Position.Z) + MathUtil.dirFromYaw(MathUtil.yawFromDir(view.root.CFrame.LookVector)) * 4, 10)
-		end
-		if state ~= "Windup" then
-			hideTelegraph(view.telegraph)
-		end
-		-- clip-driven states restart their own clip via setTime; everything else blends back
-		view.anim:stop(0.1)
-		view.lastState = state
-	end
-
-	-- status effects from forged upgrades
 	local frozen = (model:GetAttribute("Frozen") or 0) > now
 	local burning = (model:GetAttribute("Burning") or 0) > now
 	local chilled = (model:GetAttribute("Chilled") or 0) > now
@@ -277,7 +204,7 @@ local function updateView(view, dt, simDt, onStrike)
 			local pe = Instance.new("ParticleEmitter")
 			pe.Texture = "rbxasset://textures/particles/fire_main.dds"
 			pe.Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 70, 20))
-			pe.Size = NumberSequence.new(2, 0.3)
+			pe.Size = NumberSequence.new(2 * math.max(view.cfg.Radius / 2, 0.7), 0.3)
 			pe.Transparency = NumberSequence.new(0.2, 1)
 			pe.Speed = NumberRange.new(3, 6)
 			pe.Lifetime = NumberRange.new(0.3, 0.6)
@@ -294,7 +221,8 @@ local function updateView(view, dt, simDt, onStrike)
 		end
 	end
 	if frozen and not view.ice then
-		local ice = Effects.newPart("Block", Vector3.new(view.cfg.Radius * 2.6, 7.4, view.cfg.Radius * 2.6), Color3.fromRGB(185, 230, 255), Enum.Material.Glass)
+		local h = view.root.Size.Y + 1.6
+		local ice = Effects.newPart("Block", Vector3.new(view.cfg.Radius * 2.6, h, view.cfg.Radius * 2.6), Color3.fromRGB(185, 230, 255), Enum.Material.Glass)
 		ice.Transparency = 0.35
 		ice.CastShadow = true
 		view.ice = ice
@@ -308,10 +236,52 @@ local function updateView(view, dt, simDt, onStrike)
 		Effects.debris(p + Vector3.new(0, 2, 0), { Color3.fromRGB(185, 230, 255), Color3.fromRGB(230, 248, 255) }, 10, 0.8, 26, Enum.Material.Glass)
 	end
 	if view.ice then
-		view.ice.CFrame = CFrame.new(view.root.Position + Vector3.new(0, 0.9, 0)) * view.root.CFrame.Rotation
+		view.ice.CFrame = CFrame.new(view.root.Position + Vector3.new(0, 0.8, 0)) * view.root.CFrame.Rotation
+	end
+	return frozen, chilled
+end
+
+local function updateView(view, dt, simDt)
+	local model = view.model
+	if not model.Parent then
+		return false
+	end
+	local state = model:GetAttribute("State")
+	if state == "Dead" then
+		shatter(view)
+		return true
+	end
+	local now = Clock.server()
+	local stateT = model:GetAttribute("StateT") or now
+	local elapsed = now - stateT
+	local cfg = view.cfg
+	local attack = model:GetAttribute("Attack")
+
+	-- state entry
+	if state ~= view.lastState then
+		if view.lastState == "Stunned" then
+			removeStars(view)
+		end
+		if state == "Stunned" then
+			view.stars = makeStars(if view.boss then 5 else 3)
+		end
+		if state == "Strike" and (attack == "Smash" or attack == "Slam") then
+			local f = MathUtil.flatUnit(view.root.CFrame.LookVector)
+			local k = if view.boss then 2 else 1
+			local p = Vector3.new(view.root.Position.X, 0.3, view.root.Position.Z) + f * 4 * k
+			Effects.dust(p, 10 * k, nil, 1.2 * k)
+			if view.boss then
+				Effects.shockwave(Vector3.new(p.X, 0.2, p.Z), 10, VIOLET, 0.35, 6)
+				CameraRig.shake(0.45)
+			end
+		end
+		view.anim:stop(0.1)
+		view.lastState = state
 	end
 
-	-- hitstop freeze
+	local frozen, chilled = updateStatus(view, now)
+
+	-- hitstop or frozen: hold the pose
 	if view.freezeUntil > Clock.real or frozen then
 		view.anim:update(0)
 	else
@@ -321,49 +291,28 @@ local function updateView(view, dt, simDt, onStrike)
 		local vel = view.root.AssemblyLinearVelocity
 		local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
 		local loco = { speed = speed }
-		if state == "Spawn" then
-			view.anim:setTime("Spawn", elapsed / cfg.SpawnTime)
+		local windupClip, strikeClip, recoverClip = attackClips(view, attack)
+		if state == "Spawn" and view.clips.clips.Spawn then
+			view.anim:setTime("Spawn", elapsed / (cfg.SpawnTime or 1))
 			view.anim:update(simDt, loco)
 		elseif state == "Windup" then
 			local strikeT = model:GetAttribute("StrikeT") or (stateT + 1)
-			local dur = math.max(strikeT - stateT, 0.05)
-			local u = math.clamp(elapsed / dur, 0, 1)
-			view.anim:setTime("Windup", u)
+			local u = math.clamp(elapsed / math.max(strikeT - stateT, 0.05), 0, 1)
+			view.anim:setTime(windupClip, u)
 			-- tremble harder as the strike approaches
-			view.anim.lean = CFrame.new((math.random() - 0.5) * 0.12 * u, 0, (math.random() - 0.5) * 0.12 * u)
+			local amp = 0.12 * u * (if view.boss then 2 else 1)
+			view.anim.lean = CFrame.new((math.random() - 0.5) * amp, 0, (math.random() - 0.5) * amp)
 			view.anim:update(simDt, { speed = 0 })
-			-- glint marks the parry timing: react to it and the parry lands in the window
-			local strikeId = model:GetAttribute("StrikeId") or 0
-			local glintAt = strikeT - Config.Feel.GlintLead
-			local yaw = MathUtil.yawFromDir(view.root.CFrame.LookVector)
-			drawTelegraph(view.telegraph, view.root.Position, yaw, cfg.AttackRange, cfg.AttackArc, u, now >= glintAt)
-			if now >= glintAt and view.glintFor ~= strikeId then
-				view.glintFor = strikeId
-				local head = view.root.Position + Vector3.new(0, 6.5, 0) + view.root.CFrame.LookVector * -1.2
-				Effects.flash(head, Color3.new(1, 1, 1), 3.2, 0.14)
-				Effects.sparks(head, Vector3.yAxis, Config.Palette.Gold, 10, 0.6)
-				Sfx.play("Glint")
-			end
-			-- strike time: the local player decides parry / dodge / hurt
-			if now >= strikeT and view.reportedStrike ~= strikeId then
-				view.reportedStrike = strikeId
-				onStrike(view, strikeId)
-			end
 		elseif state == "Strike" then
 			view.anim.lean = CFrame.identity
-			view.anim:setTime("Strike", elapsed)
+			view.anim:setTime(strikeClip, elapsed)
 			view.anim:update(simDt, { speed = 0 })
-			-- if our clock was behind and we never saw StrikeT pass inside Windup
-			local strikeId = model:GetAttribute("StrikeId") or 0
-			if view.reportedStrike ~= strikeId then
-				view.reportedStrike = strikeId
-				onStrike(view, strikeId)
-			end
 		elseif state == "Recover" then
-			view.anim:setTime("Recover", elapsed)
+			view.anim:setTime(recoverClip, elapsed)
 			view.anim:update(simDt, { speed = 0 })
 		elseif state == "Stunned" then
-			view.anim:update(simDt, loco, Clips.Brute.stunned(Clock.real))
+			view.anim.lean = CFrame.identity
+			view.anim:update(simDt, loco, view.clips.stunned(Clock.real))
 		else
 			view.anim.lean = CFrame.identity
 			view.anim:update(simDt, loco)
@@ -372,14 +321,15 @@ local function updateView(view, dt, simDt, onStrike)
 
 	-- stun stars orbit the head
 	if view.stars then
-		local head = view.root.Position + Vector3.new(0, 7.2, 0)
+		local head = view.root.Position + Vector3.new(0, view.height - view.root.Size.Y / 2 + 0.6, 0)
+		local r = if view.boss then 4 else 1.8
 		for i, s in view.stars do
-			local a = Clock.real * 5 + i * math.pi * 2 / 3
-			s.CFrame = CFrame.new(head + Vector3.new(math.cos(a) * 1.8, math.sin(a * 2) * 0.2, math.sin(a) * 1.8)) * CFrame.Angles(a, a, 0)
+			local a = Clock.real * 5 + i * math.pi * 2 / #view.stars
+			s.CFrame = CFrame.new(head + Vector3.new(math.cos(a) * r, math.sin(a * 2) * 0.2, math.sin(a) * r)) * CFrame.Angles(a, a, 0)
 		end
 	end
 
-	-- highlight: white hit flash > windup glow > stun shimmer
+	-- highlight: white hit flash > windup glow > stun shimmer > chill tint
 	local h = view.highlight
 	if Clock.real < view.flashUntil then
 		h.FillColor = Color3.new(1, 1, 1)
@@ -388,8 +338,10 @@ local function updateView(view, dt, simDt, onStrike)
 	elseif state == "Windup" then
 		local strikeT = model:GetAttribute("StrikeT") or now
 		local u = math.clamp(1 - (strikeT - now) / 0.8, 0, 1)
-		h.FillColor = MOLTEN
-		h.OutlineColor = Color3.fromRGB(255, 200, 120)
+		local a = cfg.Attacks[attack or ""]
+		local parryable = a == nil or a.parryable
+		h.FillColor = if parryable then MOLTEN else VIOLET
+		h.OutlineColor = if parryable then Color3.fromRGB(255, 200, 120) else Color3.fromRGB(220, 180, 255)
 		h.FillTransparency = 1 - 0.45 * u
 		h.OutlineTransparency = 0.2
 	elseif state == "Stunned" then
@@ -407,36 +359,43 @@ local function updateView(view, dt, simDt, onStrike)
 		h.OutlineTransparency = 1
 	end
 
-	-- HP bar
-	local hp, maxHp = model:GetAttribute("HP") or 1, model:GetAttribute("MaxHP") or 1
-	local frac = math.clamp(hp / maxHp, 0, 1)
-	view.hp.shown -= dt
-	view.hp.gui.Enabled = view.hp.shown > 0 or frac < 1
-	view.hp.fill.Size = UDim2.fromScale(frac, 1)
-	view.hp.trailFrac = MathUtil.damp(view.hp.trailFrac, frac, 5, dt)
-	view.hp.trail.Size = UDim2.fromScale(view.hp.trailFrac, 1)
+	-- HP bar (bosses use the big bar in the HUD)
+	if view.hp then
+		local hp, maxHp = model:GetAttribute("HP") or 1, model:GetAttribute("MaxHP") or 1
+		local frac = math.clamp(hp / maxHp, 0, 1)
+		view.hp.shown -= dt
+		view.hp.gui.Enabled = view.hp.shown > 0 or frac < 1
+		view.hp.fill.Size = UDim2.fromScale(frac, 1)
+		view.hp.trailFrac = MathUtil.damp(view.hp.trailFrac, frac, 5, dt)
+		view.hp.trail.Size = UDim2.fromScale(view.hp.trailFrac, 1)
+	end
 	return true
 end
 
-function EnemyViews.update(dt, simDt, onStrike)
+local function cleanup(view)
+	removeStars(view)
+	if view.hp then
+		view.hp.gui:Destroy()
+	end
+	if view.ice then
+		view.ice:Destroy()
+	end
+end
+
+function EnemyViews.update(dt, simDt)
 	for model, view in EnemyViews.views do
-		local ok, alive = pcall(updateView, view, dt, simDt, onStrike)
+		local ok, alive = pcall(updateView, view, dt, simDt)
 		if not ok then
 			warn("[Aether Forge] enemy view error: ", alive)
 		end
 		if not ok or not alive then
-			destroyTelegraph(view.telegraph)
-			removeStars(view)
-			view.hp.gui:Destroy()
-			if view.ice then
-				view.ice:Destroy()
-			end
+			cleanup(view)
 			EnemyViews.views[model] = nil
 		end
 	end
 end
 
--- Enemies close to the player (used for aim assist, soft collision and hit detection).
+-- Enemies still fighting (aim assist, soft collision, hit detection).
 function EnemyViews.alive()
 	local list = {}
 	for model, view in EnemyViews.views do
@@ -445,6 +404,15 @@ function EnemyViews.alive()
 		end
 	end
 	return list
+end
+
+function EnemyViews.boss()
+	for model, view in EnemyViews.views do
+		if view.boss and not view.dead and model.Parent then
+			return view
+		end
+	end
+	return nil
 end
 
 function EnemyViews.init()

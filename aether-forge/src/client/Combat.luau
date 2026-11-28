@@ -454,7 +454,8 @@ end
 
 ------------------------------------------------------------------------ incoming strikes
 
-local function parrySuccess(view)
+-- epos = where the parried attack came from; model = the enemy (nil for projectiles)
+local function parrySuccess(epos, model, deflect)
 	comboNext = nil
 	state = "Riposte"
 	move = Moves.Riposte
@@ -462,19 +463,22 @@ local function parrySuccess(view)
 	anim:play("Riposte", { fadeIn = 0 })
 	riposteUntil = Clock.server() + Config.Player.RiposteDuration
 	Clock.hitstop(Config.Feel.HitstopParry)
-	Clock.slowmo(Config.Feel.ParrySlowmoScale, Config.Feel.ParrySlowmoDuration)
-	local epos = view.root.Position
-	local mid = root.Position:Lerp(epos, 0.45) + UP * 1.5
+	Clock.slowmo(Config.Feel.ParrySlowmoScale, if deflect then Config.Feel.ParrySlowmoDuration * 0.6 else Config.Feel.ParrySlowmoDuration)
+	local mid = if deflect then epos else root.Position:Lerp(epos, 0.45) + UP * 1.5
 	Effects.sparks(mid, UP, GOLD, 40, 1.5)
 	Effects.sparks(mid, MathUtil.flatUnit(root.Position - epos), Color3.new(1, 1, 1), 20, 1.2)
 	Effects.flash(mid, Color3.new(1, 1, 1), 7, 0.16)
 	Effects.screenFlash(Color3.new(1, 1, 1), 0.35, 0.2)
 	Effects.grade(-0.75, 0.25, 0.05, Config.Feel.ParrySlowmoDuration + 0.25)
-	Effects.shockwave(Vector3.new(epos.X, 0, epos.Z), 9, GOLD, 0.4)
-	Effects.callout(epos, "PARRY!", GOLD)
+	if not deflect then
+		Effects.shockwave(Vector3.new(epos.X, 0, epos.Z), 9, GOLD, 0.4)
+	end
+	Effects.callout(if deflect then root.Position else epos, if deflect then "DEFLECT!" else "PARRY!", GOLD)
 	CameraRig.shake(Config.Feel.ShakeParry)
 	CameraRig.punch(-8)
-	EnemyViews.onLocalHit(view.model, Config.Feel.HitstopParry + 0.05, MathUtil.flatUnit(epos - root.Position), nil, true)
+	if model then
+		EnemyViews.onLocalHit(model, Config.Feel.HitstopParry + 0.05, MathUtil.flatUnit(epos - root.Position), nil, true)
+	end
 	Sfx.play("Parry")
 	setTrail(true, true)
 	if Combat.hooks.onParry then
@@ -505,42 +509,59 @@ local function takeHit(fromPos)
 	end
 end
 
--- Called by EnemyViews the moment an enemy's strike lands (server-scheduled StrikeT).
-function Combat.onStrike(view, strikeId)
+local function dodgeFlourish()
+	Effects.afterimage(char, Color3.new(1, 1, 1), 0.35)
+	Effects.callout(root.Position, "DODGE", Color3.new(1, 1, 1))
+end
+
+-- A telegraphed strike just landed (Threats calls this at its scheduled time).
+-- info = { inside, parryable, strikeT, sourcePos, enemy, near }. Returns the outcome to report.
+function Combat.resolveThreat(info)
 	if not root or state == "Dead" then
-		return
+		return nil
 	end
-	local model = view.model
-	local cfg = view.cfg
-	local origin = view.root.Position
-	local f = MathUtil.flatUnit(view.root.CFrame.LookVector)
-	local range = cfg.AttackRange + Config.Player.BodyRadius
-	local d = flat(root.Position - origin)
-	local dist = d.Magnitude
-	local inArc = dist <= range and (dist < 1.5 or math.deg(math.acos(math.clamp(f:Dot(d / dist), -1, 1))) <= cfg.AttackArc / 2)
-	if not inArc then
-		if dist < range + 10 then
-			Net.StrikeReport:FireServer(model, strikeId, "miss")
-		end
-		return
+	if not info.inside then
+		return if info.near then "miss" else nil
 	end
-	local strikeT = model:GetAttribute("StrikeT") or Clock.server()
-	local sinceParry = strikeT - parryServerT
-	local sinceDash = strikeT - dashServerT
+	local sinceParry = info.strikeT - parryServerT
+	local sinceDash = info.strikeT - dashServerT
 	-- a press up to 50ms after impact still counts (latency + frame timing grace)
-	if sinceParry >= -0.05 and sinceParry <= Moves.Parry.active[2] + stats.parryBonus + 0.02 then
-		parrySuccess(view)
-		Net.StrikeReport:FireServer(model, strikeId, "parry")
+	if info.parryable and sinceParry >= -0.05 and sinceParry <= Moves.Parry.active[2] + stats.parryBonus + 0.02 then
+		parrySuccess(info.sourcePos, info.enemy, false)
+		return "parry"
 	elseif sinceDash >= -0.03 and sinceDash <= Moves.Dash.iframes[2] + 0.02 then
-		Net.StrikeReport:FireServer(model, strikeId, "dodge")
-		Effects.afterimage(char, Color3.new(1, 1, 1), 0.35)
-		Effects.callout(root.Position, "DODGE", Color3.new(1, 1, 1))
+		dodgeFlourish()
+		return "dodge"
 	elseif Clock.server() < hurtIFramesUntil then
-		Net.StrikeReport:FireServer(model, strikeId, "dodge")
-	else
-		takeHit(origin)
-		Net.StrikeReport:FireServer(model, strikeId, "hurt")
+		return "dodge"
 	end
+	takeHit(info.sourcePos)
+	return "hurt"
+end
+
+-- A bolt reached you. info = { parryable, pos, dir }
+function Combat.resolveProjectile(info)
+	if not root or state == "Dead" then
+		return "dodge"
+	end
+	local now = Clock.server()
+	local sinceParry = now - parryServerT
+	local sinceDash = now - dashServerT
+	if info.parryable and sinceParry >= 0 and sinceParry <= Moves.Parry.active[2] + stats.parryBonus + 0.06 then
+		parrySuccess(info.pos, nil, true)
+		return "parry"
+	elseif sinceDash >= 0 and sinceDash <= Moves.Dash.iframes[2] + 0.02 then
+		dodgeFlourish()
+		return "dodge"
+	elseif now < hurtIFramesUntil then
+		return "dodge"
+	end
+	takeHit(info.pos - info.dir * 3)
+	return "hurt"
+end
+
+function Combat.character()
+	return char
 end
 
 ------------------------------------------------------------------------ per-frame

@@ -21,6 +21,7 @@ local Hud = require(script.Hud)
 local TuningPanel = require(script.TuningPanel)
 local ForgeUI = require(script.ForgeUI)
 local RunSummary = require(script.RunSummary)
+local Threats = require(script.Threats)
 local Upgrades = require(Shared.Upgrades)
 
 local player = Players.LocalPlayer
@@ -34,6 +35,7 @@ Combat.init()
 OtherPlayers.init()
 Hud.init(Combat)
 ForgeUI.init(Hud)
+Threats.init(Combat)
 RunSummary.init()
 TuningPanel.init(Combat)
 
@@ -171,6 +173,36 @@ Net.Fx.OnClientEvent:Connect(function(kind, data)
 				Sfx.play("Parry", 0.5)
 			end
 		end
+	elseif kind == "Blink" then
+		local teal = Color3.fromRGB(70, 255, 210)
+		Effects.flash(data.from + Vector3.new(0, 3, 0), teal, 5, 0.2)
+		Effects.sparks(data.from + Vector3.new(0, 3, 0), Vector3.yAxis, teal, 16, 0.8)
+		Effects.flash(data.to + Vector3.new(0, 3, 0), teal, 5, 0.2)
+		Sfx.play("Glint", 0.7)
+	elseif kind == "Deflect" then
+		if data.player ~= player then
+			Effects.sparks(data.pos + Vector3.new(0, 2, 0), Vector3.yAxis, P.Gold, 20, 1)
+			Sfx.play("Parry", 0.5)
+		end
+	elseif kind == "BossIntro" then
+		Hud.banner(string.upper(data.name), "Parry its slams to break it · dodge the violet attacks", Color3.fromRGB(200, 150, 255), 3.2)
+		CameraRig.shake(0.6)
+		Sfx.play("Slam", 1.5)
+	elseif kind == "BossPhase" then
+		Hud.banner("THE WARDEN ENRAGES", "faster, shockwaves, summons", Color3.fromRGB(255, 90, 130), 2.4)
+		CameraRig.shake(0.7)
+		Effects.screenFlash(Color3.fromRGB(255, 80, 120), 0.6, 0.3)
+		Sfx.play("Slam", 1.2)
+	elseif kind == "BossBroken" then
+		local root = data.enemy and data.enemy:FindFirstChild("Root")
+		if root then
+			Effects.callout(root.Position + Vector3.new(0, 8, 0), "BROKEN!", P.Gold)
+			Effects.shockwave(Vector3.new(root.Position.X, 0.2, root.Position.Z), 16, P.Gold, 0.5, 8)
+		end
+		CameraRig.shake(0.5)
+		Sfx.play("Parry")
+	elseif kind == "BossSlain" then
+		Hud.banner("WARDEN SHATTERED", "+12 Aether  ·  +3 of every element  ·  full heal", P.Gold, 3.5)
 	elseif kind == "Lightning" then
 		for _, to in data.to do
 			Effects.lightning(data.from, to, Upgrades.ElementColors.Storm, 0.24)
@@ -210,7 +242,19 @@ Net.Run.OnClientEvent:Connect(function(kind, data)
 	if kind == "Countdown" then
 		Hud.banner("GET READY", "Smash crystals for ore. Parry on the flash.", P.Aether, 2.6)
 	elseif kind == "Wave" then
-		Hud.banner("WAVE " .. data.wave, data.count .. (if data.count == 1 then " Shard Brute" else " Shard Brutes"), Color3.new(1, 1, 1), 2)
+		local parts = {}
+		for _, kind in { "Brute", "Skitter", "Caster" } do
+			local n = data.counts and data.counts[kind]
+			if n and n > 0 then
+				local name = Config.Enemy[kind].DisplayName
+				table.insert(parts, n .. " " .. name .. (if n > 1 then "s" else ""))
+			end
+		end
+		if data.boss then
+			Hud.banner("WAVE " .. data.wave .. " · BOSS", "Something huge is coming...", Color3.fromRGB(200, 150, 255), 2.2)
+		else
+			Hud.banner("WAVE " .. data.wave, table.concat(parts, "  ·  "), Color3.new(1, 1, 1), 2)
+		end
 		Sfx.play("Wave")
 	elseif kind == "WaveCleared" then
 		Hud.banner("WAVE CLEARED", "+15 HP  ·  the anvil is open (" .. data.breather .. "s)", P.Aether, 2.6)
@@ -223,7 +267,8 @@ end)
 RunService.PreSimulation:Connect(function(realDt)
 	local simDt = Clock.step(realDt)
 	Combat.update(realDt, simDt)
-	EnemyViews.update(realDt, simDt, Combat.onStrike)
+	EnemyViews.update(realDt, simDt)
+	Threats.update(realDt)
 	OtherPlayers.update(realDt, simDt)
 	Effects.update(realDt)
 	updateAmbience()

@@ -187,7 +187,7 @@ local function die(e, killer, reason)
 		ctx.Characters.state[killer].run.kills += 1
 	end
 	local b = Behaviors[e.kind]
-	if b and b.onDeath then
+	if b and b.onDeath and reason ~= "Debug" then
 		b.onDeath(e, EnemyService.api, killer)
 	end
 	task.delay(if e.cfg.Boss then 1.6 else 0.8, function()
@@ -195,7 +195,7 @@ local function die(e, killer, reason)
 		e.model:Destroy()
 	end)
 	if ctx.Waves then
-		ctx.Waves.onEnemyDied(e)
+		ctx.Waves.onEnemyDied(e, reason)
 	end
 end
 

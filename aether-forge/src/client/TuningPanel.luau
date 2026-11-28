@@ -91,7 +91,12 @@ local TOGGLES = {
 }
 
 local BUTTONS = {
-	{ label = "Spawn Brute", cmd = "SpawnBrute" },
+	{ label = "Spawn Brute", cmd = "Spawn", arg = "Brute" },
+	{ label = "Spawn Skitter", cmd = "Spawn", arg = "Skitter" },
+	{ label = "Spawn Shard Seer", cmd = "Spawn", arg = "Caster" },
+	{ label = "Spawn Warden (boss)", cmd = "Spawn", arg = "Warden" },
+	{ label = "Boss: meteor barrage", cmd = "BossAttack", arg = "Barrage" },
+	{ label = "Boss: spin sweep", cmd = "BossAttack", arg = "Sweep" },
 	{ label = "Kill all", cmd = "KillAll" },
 	{ label = "Heal", cmd = "Heal" },
 	{ label = "Give ore (all types)", cmd = "Ore" },
@@ -264,7 +269,7 @@ function TuningPanel.init(combat)
 		holder.LayoutOrder = nextOrder()
 		holder.Parent = panel
 		button(holder, bdef.label, UDim2.new(1, 0, 1, -2), UDim2.new(), Color3.fromRGB(110, 60, 40), function()
-			Net.Debug:FireServer(bdef.cmd)
+			Net.Debug:FireServer(bdef.cmd, bdef.arg)
 		end)
 	end
 

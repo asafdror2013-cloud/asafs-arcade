@@ -182,6 +182,11 @@ local function onDebug(player, cmd, arg)
 			end
 		end
 		ctx.Enemies.spawn(arg, pos, math.max(1, workspace:GetAttribute("Wave") or 1))
+	elseif cmd == "BossAttack" and typeof(arg) == "string" then
+		local b = ctx.Enemies.boss()
+		if b and b.cfg.Attacks[arg] and (b.state == "Chase" or b.state == "Recover") then
+			ctx.Enemies.api.startAttack(b, arg, player)
+		end
 	elseif cmd == "SpawnBrute" then
 		local root = ctx.Characters.rootOf(player)
 		local pos = ArenaLayout.Portals[math.random(1, #ArenaLayout.Portals)]

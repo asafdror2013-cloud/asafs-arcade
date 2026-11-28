@@ -93,9 +93,9 @@ function WaveService.composition(wave)
 	return list
 end
 
-function WaveService.onEnemyDied(e)
+function WaveService.onEnemyDied(e, reason)
 	task.defer(updateLeft)
-	if e.cfg.Boss then
+	if e.cfg.Boss and reason ~= "Debug" then
 		-- boss loot for everyone still standing
 		for _, p in ctx.Characters.alivePlayers() do
 			ctx.Characters.addOre(p, 12, "Aether")

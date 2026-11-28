@@ -2142,7 +2142,11 @@ local function makeEnv(scriptInst)
 			for i = 1, select("#", ...) do
 				parts[i] = tostring((select(i, ...)))
 			end
-			print("[warn] " .. table.concat(parts, " "))
+			local msg = table.concat(parts, " ")
+			print("[warn] " .. msg)
+			if string.find(string.lower(msg), "error", 1, true) then
+				report("warn() reported an error: " .. msg)
+			end
 		end,
 		print = function(...)
 			if Emu.quiet then

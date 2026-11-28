@@ -14,6 +14,22 @@ return function(Emu, player, stats)
 			end
 		end)
 	end)
+	-- "zoo" mode: spawn every enemy type early (and the boss) to exercise all behaviors
+	if Emu.mode == "zoo" then
+		Emu.task.delay(6, function()
+			Emu.spawnIn("client", function()
+				local net = Emu.game:GetService("ReplicatedStorage"):WaitForChild("AetherNet")
+				net.Debug:FireServer("Spawn", "Skitter")
+				net.Debug:FireServer("Spawn", "Caster")
+				net.Debug:FireServer("Spawn", "Warden")
+				net.Debug:FireServer("Ore")
+				for _, atk in { "Barrage", "Summon", "Barrage" } do
+					Emu.task.wait(5)
+					net.Debug:FireServer("BossAttack", atk)
+				end
+			end)
+		end)
+	end
 	Emu.onBotStep = function(p, char, st)
 		local phase = Emu.workspace:GetAttribute("Phase")
 		local ore = p:GetAttribute("Ore") or 0
