@@ -346,6 +346,8 @@ const AB = {
   rock: { name: 'Rock', kind: 'attack', cd: 5, desc: 'Turn into a heavy rock that crushes whoever is below and shrugs off most attacks.' },
   roll: { name: 'Roll', kind: 'attack', cd: 5, desc: 'Turn into a fast-spinning ball that runs over opponents and knocks them away.' },
   drill: { name: 'Drill', kind: 'attack', cd: 4, desc: 'Burrow straight through the ground and platforms, eliminating anyone in your path.' },
+  snowball: { name: 'Snowball', kind: 'attack', cd: 1.5, isNew: true, desc: 'Throw a snowball that freezes whoever it hits in a block of ice. Frozen players slide and cannot act.' },
+  dreidel: { name: 'Dreidel', kind: 'attack', cd: 4.5, isNew: true, desc: 'Spin a top that races along the floor, bounces off walls and knocks out anyone it touches.' },
   dash: { name: 'Dash', kind: 'move', cd: 1.6, desc: 'A quick burst in any direction. You cannot be hit mid-dash.' },
   teleport: { name: 'Teleport', kind: 'move', cd: 2.6, desc: 'Instantly teleport a short distance in any direction, straight through walls and floors.' },
   blink: { name: 'Blink Gun', kind: 'move', cd: 3, desc: 'Fire a shot that swaps your place with the player or object it hits, or takes you to the wall it hits.' },
@@ -365,11 +367,17 @@ const AB = {
   timestop: { name: 'Time Stop', kind: 'special', cd: 12, desc: 'Freeze every other player and object for a few seconds.' },
   invis: { name: 'Invisibility', kind: 'special', cd: 9, desc: 'Turn invisible and move faster, until you use an attack.' },
   revive: { name: 'Revival', kind: 'special', cd: 99, desc: 'Teams only: bring an eliminated teammate back next to you, once per round.' },
+  bells: { name: 'Sleigh Bells', kind: 'special', cd: 5, isNew: true, desc: 'Ring the bells: opponents close to you are dazed for a moment and drop whatever they were doing.' },
+  lamp: { name: 'Oil Lamp', kind: 'special', cd: 12, isNew: true, desc: 'Light a little oil that lasts: for six seconds your other abilities recharge four times as fast.' },
   random: { name: 'Random', kind: 'special', cd: 0, desc: 'A different random ability every round.' },
 };
 const AB_IDS = Object.keys(AB);
 const AB_ORDER = AB_IDS.slice();
 const RANDOM_POOL = AB_IDS.filter((k) => k !== 'random' && k !== 'revive');
+const CLASSIC_IDS = AB_ORDER.filter((k) => !AB[k].isNew);
+const NEW_IDS = AB_ORDER.filter((k) => AB[k].isNew);
+// seasonal dressing (snow on the menus, the update card); the winter content itself stays either way
+const HOLIDAY = true;
 
 function randomLoadout() {
   // always at least one attack, usually one way to get around
@@ -433,7 +441,29 @@ const ARENAS = [
     plats: [[300, 500, 680, 40], [300, 380, 40, 120], [940, 380, 40, 120], [70, 420, 150, 30], [1060, 420, 150, 30], [565, 300, 150, 14, 't']],
     spawns: [[420, 470], [860, 470], [145, 390], [1135, 390]],
   },
+  // ---------- Winter Lights: extra flags i = ice (slippery), d = dreidel (spinning top under it), c = chimney
+  // pads: jelly donuts that bounce you up [platform index, x offset]; winter arenas drop presents
+  {
+    name: 'Rooftops', winter: true, night: true, sky: ['#36417c', '#9487bf'], far: '#4b5590', near: '#c6c9e6', sun: '#f8f2d6', jam: ['#4d7fc4', '#355f9e'], deco: 'houses',
+    plat: { c: '#8f4b46', top: '#f5f8fc', thin: '#a5795a' },
+    plats: [[70, 470, 290, 60], [470, 410, 340, 70, 'i'], [556, 338, 52, 72, 'c'], [920, 470, 290, 60], [335, 300, 150, 14, 't'], [795, 300, 150, 14, 't'], [575, 190, 130, 14, 't']],
+    spawns: [[200, 440], [1080, 440], [720, 380], [410, 270]],
+  },
+  {
+    name: 'Candle Night', winter: true, night: true, sky: ['#141d45', '#30428a'], far: '#1f2b63', near: '#293878', sun: '#f6e7b4', jam: ['#5b8cf0', '#3e68cc'], deco: 'lights',
+    plat: { c: '#3f5aa8', top: '#d5dff2', thin: '#8ea4dc' },
+    plats: [[150, 500, 390, 50], [740, 500, 390, 50], [560, 595, 160, 30], [250, 330, 130, 22, 'd', { ax: 0, ay: 55, per: 4.4, ph: 0 }], [900, 330, 130, 22, 'd', { ax: 0, ay: 55, per: 4.4, ph: Math.PI }], [565, 222, 150, 14, 't']],
+    pads: [[2, 80], [0, 36], [1, 354]],
+    spawns: [[300, 470], [980, 470], [460, 470], [820, 470]],
+  },
+  {
+    name: 'Frozen Pond', winter: true, sky: ['#c4ddef', '#f0f7fc'], far: '#d9e7f1', near: '#c3d8e9', sun: '#ffffff', jam: ['#5f9fd0', '#4580b4'], deco: 'pines',
+    plat: { c: '#6b8099', top: '#f6f9fc', thin: '#b5d6ee' },
+    plats: [[60, 430, 210, 60], [1010, 430, 210, 60], [330, 490, 620, 40, 'i'], [390, 345, 140, 16, 'ti', { ax: 45, ay: 0, per: 7, ph: 0 }], [750, 345, 140, 16, 'ti', { ax: 45, ay: 0, per: 7, ph: Math.PI }], [575, 215, 130, 16, 'ti']],
+    spawns: [[165, 400], [1115, 400], [520, 460], [760, 460]],
+  },
 ];
+const WINTER_ARENAS = ARENAS.map((a, i) => (a.winter ? i : -1)).filter((i) => i >= 0);
 const JAM_Y = 652;
 
 // ---------- hats (drawn in sprites.js); unlock: free | {wins} | {kos} | {stage} | {clear} | {matches} | {collector}
@@ -448,6 +478,13 @@ const HATS = [
   { id: 'horns', name: 'Horns', how: 'Reach Gauntlet stage 5', test: (s) => s.gauntlet.best >= 5 },
   { id: 'halo', name: 'Halo', how: 'Knock players out with 10 different abilities', test: (s) => Object.keys(s.koBy).filter((k) => AB[k] && s.koBy[k] > 0).length >= 10 },
   { id: 'crown', name: 'Crown', how: 'Clear the Gauntlet', test: (s) => s.gauntlet.clears >= 1 },
+  // Winter Lights
+  { id: 'earmuffs', name: 'Earmuffs', how: 'A winter gift', winter: true },
+  { id: 'santa', name: 'Santa Hat', how: 'Open 5 presents', winter: true, test: (s) => (s.stats.gifts || 0) >= 5 },
+  { id: 'antlers', name: 'Antlers', how: 'Win 3 rounds on winter stages', winter: true, test: (s) => (s.stats.winterWins || 0) >= 3 },
+  { id: 'elf', name: 'Elf Hat', how: 'Freeze 10 opponents', winter: true, test: (s) => (s.stats.freezes || 0) >= 10 },
+  { id: 'donut', name: 'Jelly Donut', how: 'Bounce on 15 jelly donuts', winter: true, test: (s) => (s.stats.bounces || 0) >= 15 },
+  { id: 'spintop', name: 'Spinning Top', how: 'Knock out 5 players with the Dreidel', winter: true, test: (s) => (s.koBy.dreidel || 0) >= 5 },
 ];
 const HAT_IDX = {}; HATS.forEach((h, i) => { HAT_IDX[h.id] = i; });
 
@@ -468,8 +505,8 @@ const SAVE_KEY = 'jellyrumble.v1';
 function defaultSave() {
   return {
     v: 1, updated: 0,
-    settings: { music: 0.55, sfx: 0.9, shake: true, guide: true, rounds: 3, level: 1, arena: -1, teams: 0 },
-    stats: { matches: 0, wins: 0, kos: 0, falls: 0, rounds: 0, played: 0 },
+    settings: { music: 0.55, sfx: 0.9, shake: true, guide: true, rounds: 3, level: 1, arena: -1, teams: 0, gifts: 1 },
+    stats: { matches: 0, wins: 0, kos: 0, falls: 0, rounds: 0, played: 0, gifts: 0, freezes: 0, bounces: 0, winterWins: 0 },
     koBy: {},
     gauntlet: { best: 0, clears: 0 },
     seen: { how: false },
@@ -525,7 +562,8 @@ const Save = {
     });
     d.settings.rounds = [2, 3, 5, 7].includes(d.settings.rounds) ? d.settings.rounds : 3;
     d.settings.level = clamp(d.settings.level | 0, 0, 2);
-    if (!(d.settings.arena >= -1 && d.settings.arena < ARENAS.length)) d.settings.arena = -1;
+    if (!(d.settings.arena >= -2 && d.settings.arena < ARENAS.length)) d.settings.arena = -1;
+    d.settings.gifts = clamp(d.settings.gifts | 0, 0, 2);
     d.settings.teams = clamp(d.settings.teams | 0, 0, 3);
   },
   persistLocal() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch (e) { /* ignore */ } },
@@ -712,12 +750,20 @@ const Music = {
       bass: [0, '.', 12, '.', 7, '.', 12, '.', 5, '.', 17, '.', 12, '.', 17, '.', 3, '.', 15, '.', 10, '.', 15, '.', 7, '.', 19, '.', 14, '.', 7, 9],
       lead: [12, '.', 16, 19, '.', 16, 14, '.', 12, '.', 17, '.', 21, '.', 19, '.', 15, '.', 19, 22, '.', 19, 17, '.', 14, '.', 19, '.', 17, 16, 14, '.'],
       chord: [[0, 4, 7], null, null, null, null, null, null, null, [5, 9, 12], null, null, null, null, null, null, null, [3, 7, 10], null, null, null, null, null, null, null, [7, 11, 14], null, null, null, null, null, null, null],
-      kick: 'x...x...x...x...x...x...x...x.x.', hat: '..x...x...x...x...x...x...x...xx', snare: '....x.......x.......x.......x...', root: 57 },
+      kick: 'x...x...x...x...x...x...x...x.x.', hat: '..x...x...x...x...x...x...x...xx', snare: '....x.......x.......x.......x...', root: 57, jingle: HOLIDAY ? '..x...x...x...x...x...x...x...x.' : null },
     battle: { bpm: 132, swing: 0.04, len: 32,
       bass: [0, 0, 12, 0, '.', 0, 10, 12, 5, 5, 17, 5, '.', 5, 15, 17, 3, 3, 15, 3, '.', 3, 13, 15, 7, 7, 19, 7, 10, 12, 14, 19],
       lead: [12, '.', 15, '.', 19, '.', 17, 15, 17, '.', 12, '.', 10, 12, '.', '.', 15, '.', 19, '.', 22, '.', 20, 19, 19, '.', 17, '.', 14, 15, 17, '.'],
       chord: [[0, 3, 7], null, null, null, [0, 3, 7], null, null, null, [5, 8, 12], null, null, null, [5, 8, 12], null, null, null, [3, 7, 10], null, null, null, [3, 7, 10], null, null, null, [7, 10, 14], null, null, null, [7, 11, 14], null, null, null],
       kick: 'x.....x.x.....x.x.....x.x...x.x.', hat: 'x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx', snare: '....x.......x.......x.......x..x', root: 45 },
+    // Winter Lights: a major-key romp with sleigh bells and a chime on top
+    winter: { bpm: 140, swing: 0.06, len: 32,
+      bass: [0, '.', 12, '.', 7, '.', 12, 7, 9, '.', 21, '.', 16, '.', 21, 16, 5, '.', 17, '.', 12, '.', 17, 12, 7, '.', 19, '.', 14, 11, 7, 2],
+      lead: [16, '.', 19, '.', 24, '.', 23, 21, 19, '.', 16, '.', 21, '.', 19, '.', 17, '.', 21, '.', 24, '.', 26, 24, 23, '.', 19, '.', 21, 23, 26, '.'],
+      chord: [[0, 4, 7], null, null, null, null, null, null, null, [9, 12, 16], null, null, null, null, null, null, null, [5, 9, 12], null, null, null, null, null, null, null, [7, 11, 14], null, null, null, null, null, null, null],
+      chime: [28, '.', '.', '.', '.', '.', '.', '.', 31, '.', '.', '.', '.', '.', '.', '.', 29, '.', '.', '.', '.', '.', '.', '.', 31, '.', '.', '.', 35, '.', '.', '.'],
+      jingle: 'x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx',
+      kick: 'x.....x.x.......x.....x.x...x...', hat: '................................', snare: '....x.......x.......x.......x..x', root: 48 },
   },
   play(name) {
     if (!Sound.ok) { this.want = name; return; }
@@ -751,6 +797,8 @@ const Music = {
     if (song.kick[i] === 'x') { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); g.gain.setValueAtTime(0.38, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.2); }
     const nz = (dur, vol, f, type) => { const s = ac.createBufferSource(); s.buffer = Sound.noiseBuf; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02); };
     if (song.hat[i] === 'x') nz(0.035, 0.06, 7000, 'highpass');
+    if (song.jingle && song.jingle[i] === 'x') { nz(0.06, 0.045, 9500, 'highpass'); const s2 = t; t += sd * 0.33; nz(0.04, 0.03, 10500, 'highpass'); t = s2; }
+    if (song.chime && song.chime[i] !== '.') { voice('sine', mf(song.root + song.chime[i]), sd * 6, 0.05, 8000); voice('sine', mf(song.root + song.chime[i] + 12) * 1.003, sd * 3, 0.018, 9000); }
     if (song.snare[i] === 'x') { nz(0.12, 0.16, 1800, 'bandpass'); voice('triangle', 190, 0.08, 0.1, 2000); }
   },
 };
@@ -951,6 +999,7 @@ class Plat {
   constructor(x, y, w, h, flags, mv) {
     this.x = x; this.y = y; this.w = w; this.h = h; this.x0 = x; this.y0 = y;
     this.thin = !!(flags && flags.indexOf('t') >= 0); this.mv = mv || null;
+    this.ice = !!(flags && flags.indexOf('i') >= 0); this.dreidel = !!(flags && flags.indexOf('d') >= 0); this.chimney = !!(flags && flags.indexOf('c') >= 0);
     this.dx = 0; this.dy = 0; this.vx = 0; this.vy = 0; this.damp = 0; this.engine = null;
     this.kind = 'arena'; this.ttl = Infinity; this.owner = null; this.dead = false; this.born = 0;
     this.seed = (x * 73 + y * 151 + w * 7) | 0; this.sprite = null;
@@ -1059,6 +1108,7 @@ class Jelly {
     this.sx = 1; this.sy = 1; this.svx = 0; this.svy = 0; this.blink = rand(1, 4); this.wob = rand(TAU); this.afterT = 0;
     this.run = 0; this.flip = 0; this.flipDir = 1; this.lookX = this.facing; this.lookY = 0; this.castT = 9; this.castDir = { x: 1, y: 0 }; this.castId = null; this.spin = 0; this.lastFacing = this.facing; this.landT = 9; this.landK = 0; this.jumpT = 9;
     this.inp = { mx: 0, my: 0, jump: false, jumpP: false, a: [false, false, false], aP: [false, false, false], aR: [false, false, false], downP: false, aimX: null, aimY: null };
+    this.frozen = 0; this.frozenMax = 1; this.shield = 0; this.lampT = 0;
     this.bot = null; this.emote = 0; this.aimSlot = -1; this.aimDir = { x: this.facing, y: 0 }; this.aimTouched = false;
   }
   setSize(s) { const ohh = this.hh; this.size = s; this.hw = PHYS.hw * s; this.hh = PHYS.hh * s; this.y += ohh - this.hh; }
@@ -1080,6 +1130,7 @@ class World {
     this.phase = 'intro'; this.introT = opts.intro === undefined ? 2.2 : opts.intro; this.endT = 0; this.winner = null;
     this.shake = 0; this.hitstop = 0; this.slowmo = 0; this.flash = 0; this.alpha = 1;
     this.timeStop = null; this.koCount = 0;
+    this.initWinter(opts);
   }
   snd(name, v) { if (!this.quiet) Sound.play(name, v); }
   addShake(v, dx, dy) {
@@ -1137,7 +1188,7 @@ class World {
     this.bumpJellies();
     for (const p of this.projs) { if (this.timeStop && !(p.owner === this.timeStop.by && (p.k === 'hook' || p.k === 'gust'))) continue; this.stepProj(p, dt); }
     this.projs = this.projs.filter((p) => !p.dead);
-    if (!this.timeStop) this.stepHazards(dt);
+    if (!this.timeStop) { this.stepHazards(dt); this.stepWinter(dt); }
     if (!this.quiet) { const any = this.projs.some((p) => p.k === 'hole' && p.active); if (any) Sound.humStart(); else Sound.humStop(); }
     this.stepFx(dt);
     // round end: one player (or team) left
@@ -1163,14 +1214,18 @@ class World {
     const P = PHYS, inp = j.inp;
     j.invuln -= dt; j.stun -= dt; j.hitFlash = (j.hitFlash || 0) - dt; j.vib = (j.vib || 0) - dt; j.coyote -= dt; j.jumpBuf -= dt; j.dropT -= dt; j.swapGlow -= dt; j.castT += dt; j.pushT -= dt; j.landT += dt; j.jumpT += dt;
     if (j.invis > 0) { j.invis -= dt; if (j.invis <= 0) { this.poof(j.x, j.y, j.col.light); } }
+    if (j.frozen > 0) { if (inp.jumpP || inp.aP[0] || inp.aP[1] || inp.aP[2]) j.frozen -= 0.09; j.frozen -= dt; if (j.frozen <= 0) this.thaw(j); }
+    if (j.shield > 0) j.shield -= dt;
+    if (j.lampT > 0) { j.lampT -= dt; if (Math.random() < 0.25) this.fx.push({ k: 'star', x: j.x + rand(-14, 14), y: j.y + rand(-6, 8), vx: rand(-20, 20), vy: rand(-110, -60), life: 0.5, max: 0.5, size: rand(3, 5), c: pick(['#ffd36b', '#ffb547']), rot: 0, vr: 4 }); }
     if (j.dropT <= 0) j.dropPlat = null;
-    for (const s of j.abil) if (s.cd > 0 && !s.hold) s.cd -= dt;
+    const cdk = j.lampT > 0 ? 4 : 1;
+    for (const s of j.abil) if (s.cd > 0 && !s.hold) s.cd -= dt * (s.id === 'lamp' ? 1 : cdk);
     if (j.carriedBy) { // held over someone's head
       for (const s of j.abil) s.hold = false;
       j.vx = 0; j.vy = 0; this.animJelly(j, dt); return;
     }
     const playing = this.phase === 'play' || this.phase === 'ending';
-    const canAct = playing && j.stun <= 0;
+    const canAct = playing && j.stun <= 0 && !(j.frozen > 0);
     // holding an ability button aims it: the direction input steers the aim instead of moving
     const aiming = j.aimSlot >= 0 || j.abil.some((s) => s.hold);
     if (aiming) this.steerAim(j, dt);
@@ -1190,10 +1245,12 @@ class World {
       this.stepState(j, dt, canAct);
     } else {
       let mx = clamp(inp.mx, -1, 1);
-      if (!playing || j.stun > 0 || aiming) mx = 0;
+      if (!playing || j.stun > 0 || aiming || j.frozen > 0) mx = 0;
       if (Math.abs(mx) < 0.22) mx = 0;
       const target = mx * P.run * j.slow * (j.invis > 0 ? 1.35 : 1);
-      const acc = j.onGround ? (target ? P.accG : P.fricG) : (target ? P.accA : P.fricA);
+      // ice: slow to get going and slow to stop; frozen blocks hardly stop at all
+      const slip = j.frozen > 0 ? 0.05 : j.onGround && j.ground && j.ground.ice ? (target ? 0.3 : 0.07) : 1;
+      const acc = (j.onGround ? (target ? P.accG : P.fricG) : (target ? P.accA : P.fricA)) * slip;
       if (Math.abs(j.vx) > P.run * 1.05 && Math.sign(target) === Math.sign(j.vx)) j.vx = approach(j.vx, target, acc * 0.25 * dt);
       else j.vx = approach(j.vx, target, acc * dt);
       if (j.onGround) { j.coyote = P.coyote; j.airJumps = 1; }
@@ -1248,6 +1305,7 @@ class World {
       j.flip = 0;
       this.onLand(j, vyBefore);
     }
+    if (j.onGround && this.pads.length) this.checkPad(j);
     if (j.bonk) { j.bonk = false; j.jumping = false; if (form === 'meteorDown') this.meteorImpact(j); }
     if (j.wallHit && form === 'meteorDown') this.meteorImpact(j);
     // carrying something overhead
@@ -1274,6 +1332,7 @@ class World {
     const f = o.form();
     if (f === 'rock' && !['beam', 'hole', 'shrink'].includes(src.cause)) { o.vx += sign(src.dx || 0) * 60; return 'rock'; }
     if (o.invuln > 0 && !src.crush && src.cause !== 'hole') return 'dodge';
+    if (o.shield > 0 && !src.crush && src.cause !== 'hole') { this.popShield(o, norm(src.dx || 0, src.dy || -1)); return 'shield'; }
     this.kill(o, src);
     return 'kill';
   }
@@ -1283,6 +1342,7 @@ class World {
     return null;
   }
   dropAll(o) {
+    if (o.state && o.state.k === 'hook' && o.state.hook) o.state.hook.dead = true;
     o.state = null; o.engine = null; o.aimSlot = -1;
     for (const s of o.abil) s.hold = false;
     if (o.carry) { const c = o.carry; o.carry = null; if (c.kind === 'jelly') c.ref.carriedBy = null; else c.ref.carried = null; }
@@ -1299,6 +1359,8 @@ class World {
   }
   kill(o, src) {
     o.alive = false; o.deadT = 0;
+    if (o.frozen > 0) { this.thaw(o); this.burst(o.x, o.y, 8, '#ffffff', 300, 'shard'); }
+    o.shield = 0; o.lampT = 0;
     this.dropAll(o);
     // a held grenade drops where you were
     const by = this.credit(o, src);
@@ -1315,7 +1377,7 @@ class World {
   }
   jamKill(o) {
     if (!o.alive) return;
-    o.alive = false; o.deadT = 0; o.sank = true;
+    o.alive = false; o.deadT = 0; o.sank = true; o.frozen = 0; o.shield = 0; o.lampT = 0;
     this.dropAll(o);
     const by = this.credit(o, {});
     const y = this.jamY;
@@ -1353,6 +1415,7 @@ class World {
       else if (p.k === 'coil') { if (d < R * 0.9) { p.dead = true; this.burst(p.x, p.y, 10, '#c8ccd6', 220, 'chunk'); } }
       else if (p.k === 'blink' || p.k === 'engineShot' || p.k === 'smokebomb') { p.dead = true; this.poof(p.x, p.y, '#ffffff'); }
       else if (p.k === 'arrow' && !p.stuck) { p.vx += n.x * 500; p.vy += n.y * 500; }
+      else if (p.k === 'snowball' || p.k === 'dreidel') { p.vx += n.x * 500; p.vy += n.y * 500 - 100; }
     }
     for (const p of this.plats) {
       if (p.dead) continue;
@@ -1399,7 +1462,7 @@ class World {
         const s = sign(dx) || 1, push = Math.min(ox, 6) * 0.5;
         const ma = A.form() === 'rock' ? 0.15 : 1, mb = B.form() === 'rock' ? 0.15 : 1;
         A.x -= s * push * ma; B.x += s * push * mb;
-        A.vx -= s * 40 * ma; B.vx += s * 40 * mb;
+        A.vx -= s * 40 * ma * (A.frozen > 0 ? 2.5 : 1); B.vx += s * 40 * mb * (B.frozen > 0 ? 2.5 : 1);
       }
     }
   }
@@ -1629,6 +1692,7 @@ Object.assign(World.prototype, {
       case 'timestop': this.timeStop = { by: j, t: 2.6 }; this.snd('timestop'); this.ring(j.x, j.y, 520, '#ffffff', 0.6, true); break;
       case 'invis': j.invis = 5; this.poof(j.x, j.y, j.col.light); this.snd('invis'); break;
       case 'revive': if (!this.revive(j)) { s.cd = 0.3; return; } break;
+      default: if (!this.fireWinter(j, i, id, a, neutral)) return;
     }
     if (used) s.cd = AB[id].cd;
     j.part.uses[id] = (j.part.uses[id] || 0) + 1;
@@ -1891,7 +1955,7 @@ Object.assign(World.prototype, {
     } else if (hit.kind === 'plat') {
       if (this.plats.length > 40) return;
       const p = hit.ref, off = Math.abs(dir.x) * (p.w + 24) + Math.abs(dir.y) * (p.h + 60);
-      const c = new Plat(p.x + dir.x * off, p.y + dir.y * off, p.w, p.h, p.thin ? 't' : '', null);
+      const c = new Plat(p.x + dir.x * off, p.y + dir.y * off, p.w, p.h, (p.thin ? 't' : '') + (p.ice ? 'i' : ''), null);
       c.kind = p.kind === 'wafer' ? 'wafer' : 'copy'; c.owner = p.owner; c.ttl = p.kind === 'wafer' ? 6 : Infinity; c.born = this.t; c.vert = p.vert;
       this.plats.push(c);
       this.ring(c.x + c.w / 2, c.y + c.h / 2, 50, '#31b3aa', 0.35);
@@ -2240,6 +2304,7 @@ Object.assign(World.prototype, {
         if (p.life <= 0) p.dead = true;
         break;
       }
+      default: this.stepWinterProj(p, dt);
     }
   },
   // lightning between coils and spikes on surfaces
@@ -2303,8 +2368,239 @@ Object.assign(World.prototype, {
   dartSpeed(s) { const c = clamp(s.t / 1.0, 0.12, 1); return { sp: 520 + c * 1250, lift: 40 * (1 - c), g: 900 - c * 380 }; },
 });
 
+// ---------------------------------------------------------------- winter.js (Winter Lights: ice, jelly donuts, presents, freezing and four new abilities)
+Object.assign(SFX, {
+  chime: (s, v) => { [1568, 2093, 2637, 2093].forEach((f, i) => { s.tone({ type: 'sine', f0: f, dur: 0.55, vol: 0.07 * v, delay: i * 0.06 }); s.tone({ type: 'sine', f0: f * 2.01, dur: 0.22, vol: 0.02 * v, delay: i * 0.06 }); }); for (let i = 0; i < 6; i++) s.noise({ delay: i * 0.045, dur: 0.05, vol: 0.05 * v, f0: 8000, filter: 'highpass' }); },
+  freeze: (s, v) => { s.noise({ dur: 0.28, vol: 0.14 * v, f0: 6500, f1: 2400, filter: 'bandpass', q: 3 }); s.tone({ type: 'triangle', f0: 1900, f1: 950, dur: 0.2, vol: 0.06 * v }); },
+  thaw: (s, v) => { for (let i = 0; i < 5; i++) s.noise({ delay: i * 0.025, dur: 0.05, vol: 0.09 * v, f0: 3000 + Math.random() * 3000, filter: 'bandpass', q: 4 }); },
+  snowThrow: (s, v) => s.noise({ dur: 0.12, vol: 0.12 * v, f0: 1400, f1: 600, filter: 'lowpass' }),
+  snowHit: (s, v) => { s.noise({ dur: 0.2, vol: 0.2 * v, f0: 900, f1: 220, filter: 'lowpass' }); s.tone({ type: 'sine', f0: 200, f1: 90, dur: 0.1, vol: 0.08 * v }); },
+  spin: (s, v, p) => { s.tone({ type: 'triangle', f0: 300 * p, f1: 760 * p, dur: 0.3, vol: 0.08 * v }); s.noise({ dur: 0.3, vol: 0.05 * v, f0: 2000, filter: 'bandpass', q: 2 }); },
+  lamp: (s, v) => { s.noise({ dur: 0.5, vol: 0.12 * v, f0: 400, f1: 1600, filter: 'bandpass', q: 1 }); [659, 880, 1319].forEach((f, i) => s.tone({ type: 'sine', f0: f, dur: 0.35, vol: 0.06 * v, delay: 0.08 + i * 0.07 })); },
+  gift: (s, v) => { [784, 988, 1175, 1568].forEach((f, i) => s.tone({ type: 'triangle', f0: f, dur: 0.18, vol: 0.09 * v, delay: i * 0.05 })); s.noise({ dur: 0.2, vol: 0.08 * v, f0: 5000, filter: 'highpass' }); },
+  giftLand: (s, v) => s.tone({ type: 'sine', f0: 230, f1: 140, dur: 0.12, vol: 0.14 * v }),
+  giftDrop: (s, v) => { [1319, 1568].forEach((f, i) => s.tone({ type: 'sine', f0: f, dur: 0.3, vol: 0.05 * v, delay: i * 0.12 })); },
+  donut: (s, v, p) => { s.tone({ type: 'sine', f0: 140 * p, f1: 640 * p, dur: 0.28, vol: 0.24 * v }); s.noise({ dur: 0.1, vol: 0.08 * v, f0: 600, filter: 'lowpass' }); },
+  shieldPop: (s, v) => { s.tone({ type: 'sine', f0: 900, f1: 300, dur: 0.2, vol: 0.14 * v }); s.noise({ dur: 0.12, vol: 0.1 * v, f0: 4000, filter: 'highpass' }); },
+});
+AIMED.add('snowball');
+MOVABLE.add('snowball'); MOVABLE.add('dreidel');
+
+const PAD_V = 1180;
+const GIFT_COLS = [['#e04848', '#3fa860'], ['#3f6fd8', '#dfe6f2'], ['#3fa860', '#e04848'], ['#efb43f', '#e04848'], ['#ffffff', '#3f6fd8']];
+const GIFT_KINDS = ['shield', 'shield', 'recharge', 'recharge', 'frost'];
+
+Object.assign(World.prototype, {
+  initWinter(opts) {
+    const A = this.A;
+    this.gifts = []; this.giftSeq = 0; this.chimT = 0;
+    this.pads = (A.pads || []).map(([pi, ox]) => ({ plat: this.plats[pi], fx: ox / this.plats[pi].w, sq: 0 }));
+    const mode = opts.gifts !== undefined ? opts.gifts : Save.data ? Save.data.settings.gifts : 1;
+    this.giftsOn = mode === 2 || (mode === 1 && !!A.winter);
+    this.giftT = rand(5, 8);
+  },
+  padX(pd) { return pd.plat.x + pd.fx * pd.plat.w; },
+  stepWinter(dt) {
+    for (const pd of this.pads) pd.sq = Math.max(0, pd.sq - dt * 4);
+    if (this.pads.some((pd) => pd.plat.dead)) this.pads = this.pads.filter((pd) => !pd.plat.dead);
+    this.chimT -= dt;
+    if (this.chimT <= 0) {
+      this.chimT = 0.2;
+      for (const p of this.plats) if (p.chimney && !p.dead) this.fx.push({ k: 'smoke', x: p.x + p.w / 2 + rand(-6, 6), y: p.y - 8, vx: rand(10, 45), vy: rand(-70, -45), life: 1.3, max: 1.3, size: rand(7, 11), c: '#ebe8f4', drag: 0.5 });
+    }
+    if (this.giftsOn && this.phase === 'play') {
+      this.giftT -= dt;
+      if (this.giftT <= 0) { this.giftT = rand(9, 14); if (this.gifts.length < 2) this.dropGift(); }
+    }
+    for (const g of this.gifts) this.stepGift(g, dt);
+    this.gifts = this.gifts.filter((g) => !g.dead);
+  },
+  // ---------- presents float down under a little parachute; whoever touches one opens it
+  dropGift() {
+    const cands = this.plats.filter((p) => !p.dead && (p.kind === 'arena' || p.kind === 'copy') && p.w >= 90 && !p.chimney && p.y > 120 && p.y < this.jamY - 40);
+    if (!cands.length) return;
+    const p = pick(cands), x = p.x + 24 + rand(Math.max(1, p.w - 48));
+    this.gifts.push({ x, y: -50, px: x, py: -50, vy: 0, state: 'fall', plat: null, ox: 0, t: 0, land: 0, life: 15, kind: pick(GIFT_KINDS), seed: ++this.giftSeq, sway: rand(TAU) });
+    this.snd('giftDrop');
+  },
+  stepGift(g, dt) {
+    g.t += dt; g.px = g.x; g.py = g.y;
+    if (g.state === 'fall') {
+      g.vy = Math.min(g.vy + 500 * dt, 150);
+      const prev = g.y + 11;
+      g.y += g.vy * dt; g.x += Math.sin(g.t * 2 + g.sway) * 16 * dt;
+      for (const p of this.plats) {
+        if (p.dead || g.x < p.x + 4 || g.x > p.x + p.w - 4) continue;
+        if (prev <= p.y + 3 + Math.max(0, -p.dy) && g.y + 11 >= p.y) { g.state = 'set'; g.plat = p; g.ox = g.x - p.x; g.y = p.y - 11; g.land = 0; this.snd('giftLand', 0.6); this.dust(g.x, p.y, 3); break; }
+      }
+      if (g.y > this.jamY) { g.dead = true; this.fizzle(g.x, 0.6); return; }
+    } else {
+      const p = g.plat;
+      if (!p || p.dead) { g.state = 'fall'; g.plat = null; g.vy = 0; }
+      else { g.x = p.x + clamp(g.ox, 8, p.w - 8); g.y = p.y - 11; }
+      g.life -= dt; g.land += dt;
+      if (g.life <= 0) { g.dead = true; this.poof(g.x, g.y, '#ffffff'); return; }
+    }
+    for (const o of this.jellies) {
+      if (!o.alive || o.carriedBy || this.isFrozen(o)) continue;
+      if (Math.abs(o.x - g.x) < o.hw + 12 && Math.abs(o.y - g.y) < o.hh + 12) { this.openGift(g, o); return; }
+    }
+  },
+  openGift(g, o) {
+    g.dead = true;
+    const col = GIFT_COLS[g.seed % GIFT_COLS.length];
+    for (let k = 0; k < 16; k++) { const a = rand(TAU), sp = rand(200, 520); this.fx.push({ k: 'sprinkle', x: g.x, y: g.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 200, life: rand(0.5, 0.9), max: 0.9, c: pick([col[0], col[1], '#ffffff', '#ffd36b']), rot: rand(TAU), vr: rand(-12, 12), g: 900, drag: 1.5 }); }
+    this.ring(g.x, g.y, 46, '#ffffff', 0.3, true);
+    this.snd('gift');
+    let label;
+    if (g.kind === 'shield') { o.shield = 9; label = 'Shield'; }
+    else if (g.kind === 'recharge') { for (const s of o.abil) if (!s.hold) s.cd = 0; o.swapGlow = 0.5; label = 'Recharged'; }
+    else {
+      label = 'Frost';
+      this.ring(o.x, o.y, 220, '#bfe6ff', 0.45, true);
+      for (const q of this.jellies) if (q.alive && this.foes(o, q) && Math.hypot(q.x - o.x, q.y - o.y) < 220) this.freeze(q, o, 1.25, norm(q.x - o.x, q.y - o.y));
+    }
+    this.label(o.x, o.y - 42, label, g.kind === 'frost' ? '#8fd0f7' : g.kind === 'shield' ? '#ffffff' : '#ffd36b');
+    this.events.push({ type: 'gift', j: o, kind: g.kind });
+  },
+  label(x, y, text, c) { this.fx.push({ k: 'label', x, y, vx: 0, vy: -70, drag: 2.5, life: 1.1, max: 1.1, text, c }); },
+  popShield(o, d) {
+    o.shield = 0; o.invuln = Math.max(o.invuln, 0.5);
+    o.vx += d.x * 300; o.vy += d.y * 200 - 160; o.onGround = false;
+    this.ring(o.x, o.y, 40, '#ffffff', 0.3, true); this.burst(o.x, o.y, 10, '#ffffff', 260, 'shard');
+    this.label(o.x, o.y - 42, 'Blocked', '#ffffff');
+    this.snd('shieldPop'); this.impact(o); this.addShake(4, d.x, d.y);
+  },
+  // ---------- jelly donuts: land on one and it throws you up high
+  checkPad(j) {
+    for (const pd of this.pads) {
+      if (j.ground !== pd.plat) continue;
+      const px = this.padX(pd);
+      if (Math.abs(j.x - px) > 22 + j.hw * 0.4) continue;
+      j.vy = -PAD_V; j.onGround = false; j.ground = null; j.jumping = false; j.airJumps = 1; j.y -= 1;
+      j.jumpT = 0; j.landT = 9; if (!j.frozen) { j.flip = 1; j.flipDir = j.vx < -40 ? -1 : j.vx > 40 ? 1 : j.facing; }
+      pd.sq = 1;
+      this.burst(px, pd.plat.y - 6, 7, '#ffffff', 180, 'dot'); this.snd('donut');
+      this.events.push({ type: 'bounce', j });
+      return;
+    }
+  },
+  // ---------- freezing: stuck in a block of ice, sliding around, until it cracks
+  freeze(o, by, t, dir) {
+    if (!o.alive || o.carriedBy) return 'no';
+    if (by && by !== o && !this.foes(by, o)) return 'friendly';
+    const f = o.form();
+    if (f === 'rock' || f === 'meteorUp' || f === 'meteorDown' || f === 'drill') { this.burst(o.x, o.y, 5, '#ffffff', 120, 'dot'); return 'rock'; }
+    if (o.invuln > 0) return 'dodge';
+    if (o.shield > 0) { this.popShield(o, dir || { x: 0, y: -1 }); return 'shield'; }
+    const d = dir || { x: 0, y: 0 }, was = o.frozen > 0;
+    if (was) { o.vx += d.x * 620; o.vy += d.y * 260 - 240; o.onGround = false; }
+    else { this.dropAll(o); o.vx = o.vx * 0.5 + d.x * 260; o.vy = Math.min(o.vy, 0) * 0.5 + Math.min(0, d.y * 200) - 60; }
+    o.frozen = Math.max(o.frozen, t); o.frozenMax = Math.max(o.frozen, 0.5); o.stun = 0;
+    if (by && by !== o) { o.lastHit = by; o.lastHitT = this.t; }
+    this.impact(o, 0.8); this.burst(o.x, o.y, 8, '#dff3ff', 220, 'shard');
+    this.snd('freeze');
+    if (!was) this.events.push({ type: 'freeze', victim: o, by });
+    return 'freeze';
+  },
+  thaw(o) {
+    o.frozen = 0;
+    for (let k = 0; k < 10; k++) this.fx.push({ k: 'shard', x: o.x + rand(-14, 14), y: o.y + rand(-12, 12), vx: rand(-240, 240), vy: rand(-380, -80), life: rand(0.4, 0.7), max: 0.7, size: rand(4, 8), c: pick(['#dff3ff', '#bfe6ff', '#ffffff']), rot: rand(TAU), vr: rand(-10, 10), g: 1300 });
+    this.snd('thaw'); o.squash(1.25, 0.8); o.invuln = Math.max(o.invuln, 0.25);
+  },
+  cancelState(o) {
+    if (!o.state || o.state.k === 'rock') return;
+    if (o.state.k === 'hook' && o.state.hook) o.state.hook.dead = true;
+    o.state = null; o.engine = null;
+  },
+  // ---------- the four winter abilities
+  fireWinter(j, i, id, a) {
+    switch (id) {
+      case 'snowball':
+        this.projs.push({ k: 'snowball', x: j.x + a.x * 14, y: j.y - 4 + a.y * 8, vx: a.x * 820 + j.vx * 0.3, vy: a.y * 820 - 190, r: 8, owner: j, t: 0, scale: 1 });
+        j.squash(1.12, 0.9); this.snd('snowThrow');
+        return true;
+      case 'dreidel': {
+        const dir = Math.abs(a.x) > 0.2 ? sign(a.x) : j.facing;
+        this.projs.push({ k: 'dreidel', x: j.x + dir * 18, y: j.y - 2, vx: dir * 470, vy: -140, r: 11, owner: j, t: 0, life: 4.2, dir, spin: 0, ground: false, scale: 1 });
+        this.snd('spin'); j.squash(1.15, 0.88);
+        return true;
+      }
+      case 'bells': this.ringBells(j); return true;
+      case 'lamp':
+        j.lampT = 6; this.snd('lamp'); this.ring(j.x, j.y, 64, '#ffd36b', 0.4, true);
+        for (let k = 0; k < 10; k++) { const a2 = rand(TAU); this.fx.push({ k: 'star', x: j.x + Math.cos(a2) * 18, y: j.y + Math.sin(a2) * 18, vx: Math.cos(a2) * 120, vy: Math.sin(a2) * 120 - 60, life: 0.5, max: 0.5, size: rand(4, 7), c: pick(['#ffd36b', '#ffffff']), rot: 0, vr: 6 }); }
+        this.label(j.x, j.y - 42, 'Recharge ×4', '#ffd36b');
+        return true;
+    }
+    return false;
+  },
+  ringBells(j) {
+    const R = 230;
+    for (const o of this.jellies) {
+      if (!o.alive || o === j || o.carriedBy || !this.foes(j, o) || o.invuln > 0 || o.form() === 'rock') continue;
+      const dx = o.x - j.x, dy = o.y - j.y, d = Math.hypot(dx, dy); if (d > R) continue;
+      const n = norm(dx, dy || -0.5);
+      this.cancelState(o); o.aimSlot = -1;
+      o.stun = Math.max(o.stun, 0.9); o.vx += n.x * 240; o.vy = Math.min(o.vy, 0) - 200; o.onGround = false;
+      o.lastHit = j; o.lastHitT = this.t; this.impact(o, 0.7);
+      for (let k = 0; k < 3; k++) this.fx.push({ k: 'note', x: o.x + rand(-14, 14), y: o.y - 20, vx: rand(-60, 60), vy: rand(-140, -90), life: 0.7, max: 0.7, size: 1, c: '#ffd36b', rot: rand(-0.4, 0.4), vr: 0, drag: 1 });
+    }
+    this.ring(j.x, j.y, R, '#ffd36b', 0.4, true); this.ring(j.x, j.y, R * 0.55, '#ffffff', 0.3);
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; this.fx.push({ k: 'note', x: j.x + Math.cos(a) * 30, y: j.y + Math.sin(a) * 30, vx: Math.cos(a) * 220, vy: Math.sin(a) * 220 - 40, life: 0.6, max: 0.6, size: 1.2, c: k % 2 ? '#ffd36b' : '#ffffff', rot: rand(-0.4, 0.4), vr: 0, drag: 2 }); }
+    j.squash(1.2, 0.85); this.addShake(3); this.snd('chime');
+  },
+  snowSplat(p, pl) {
+    p.dead = true;
+    for (let k = 0; k < 6; k++) this.fx.push({ k: 'smoke', x: p.x + rand(-6, 6), y: p.y + rand(-6, 6), vx: rand(-140, 140), vy: rand(-140, 40), life: rand(0.25, 0.45), max: 0.45, size: rand(5, 9), c: '#ffffff', drag: 5 });
+    this.burst(p.x, p.y, 6, '#ffffff', 220, 'chunk');
+    if (pl && p.y < pl.y + 8) { this.decals.push({ plat: pl, ox: clamp(p.x - pl.x, 6, pl.w - 6), r: rand(9, 14), c: '#ffffff', seed: randi(1, 1e6) }); if (this.decals.length > 40) this.decals.shift(); }
+    this.snd('snowHit', 0.7);
+  },
+  stepWinterProj(p, dt) {
+    switch (p.k) {
+      case 'snowball': {
+        const n = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 6));
+        for (let k = 0; k < n && !p.dead; k++) {
+          const sdt = dt / n, py = p.y;
+          p.vy += 1300 * sdt; p.x += p.vx * sdt; p.y += p.vy * sdt;
+          for (const pl of this.plats) {
+            if (pl.dead) continue;
+            if (pl.thin && (p.vy < 0 || py > pl.y + 2)) continue;
+            if (circRect(p.x, p.y, p.r * 0.8, pl)) { this.snowSplat(p, pl); break; }
+          }
+          if (p.dead) break;
+          const o = this.jellyAt(p.x, p.y, p.r * 0.8, p.owner);
+          if (o) { const r = this.freeze(o, p.owner, 1.5, norm(p.vx, p.vy)); if (r !== 'friendly') this.snowSplat(p, null); }
+        }
+        if (!p.dead && p.y > this.jamY + 4) { p.dead = true; this.fizzle(p.x, 0.4); }
+        if (p.x < -600 || p.x > W + 600) p.dead = true;
+        break;
+      }
+      case 'dreidel': {
+        p.life -= dt; p.spin += dt * (p.ground ? 26 : 12);
+        p.vy += 1700 * dt; p.ground = false;
+        this.moveCircle(p, dt, 0.15, 1, (h) => {
+          if (h.ny < -0.6) p.ground = true;
+          else if (Math.abs(h.nx) > 0.6 && sign(h.nx) !== p.dir) { p.dir = sign(h.nx); this.snd('thunk', 0.4); this.burst(p.x - p.dir * 10, p.y, 4, '#ffffff', 120, 'dot'); }
+        });
+        if (p.ground) p.vx = approach(p.vx, p.dir * 470, 2400 * dt);
+        const o = this.jellyAt(p.x, p.y, p.r, p.owner);
+        if (o) {
+          const r = this.hurt(o, { owner: p.owner, cause: 'dreidel', dx: p.dir, dy: -0.4 });
+          if (r === 'rock' || r === 'shield' || r === 'dodge') { p.dir = sign(p.x - o.x) || -p.dir; p.vx = p.dir * 320; p.vy = -260; }
+        }
+        if (p.life <= 0) { p.dead = true; this.poof(p.x, p.y, '#ffffff'); this.burst(p.x, p.y, 6, p.owner.col.c, 160, 'chunk'); }
+        if (p.y > this.jamY + 4) { p.dead = true; this.fizzle(p.x, 0.5); }
+        if (p.x < -600 || p.x > W + 600) p.dead = true;
+        break;
+      }
+    }
+  },
+});
+
 // ---------------------------------------------------------------- ai.js (CPU players: look-ahead movement, dodging, using every ability)
-const MELEE = { roll: 1, drill: 0.7, push: 0.6, throw: 1, rock: 0.6, meteor: 0.5 };
+const MELEE = { roll: 1, drill: 0.7, push: 0.6, throw: 1, rock: 0.6, meteor: 0.5, bells: 0.6 };
 class Bot {
   constructor(j, level) {
     this.j = j; this.lv = LEVELS[level]; this.level = level;
@@ -2313,6 +2609,7 @@ class Bot {
     this.aim = { x: j.facing, y: 0 }; this.seen = new Map(); this.wander = rand(-1, 1);
     const melee = j.abil.reduce((s, a) => s + (MELEE[a.id] || 0), 0);
     this.pref = melee >= 1 ? rand(50, 110) : rand(190, 320);
+    this.greedy = Math.random() < 0.75; // goes for presents
   }
   slotOf(id) { return this.j.abil.findIndex((s) => s.id === id); }
   ready(id) { const i = this.slotOf(id); return i >= 0 && this.j.abil[i].cd <= 0 && !this.j.abil[i].hold ? i : -1; }
@@ -2324,6 +2621,7 @@ class Bot {
     if (!j.alive) return;
     if (w.phase !== 'play' && w.phase !== 'ending') { inp.mx = 0; inp.my = 0; inp.jump = false; inp.a = [false, false, false]; return; }
     if (w.isFrozen(j)) return;
+    if (j.frozen > 0) { inp.mx = 0; inp.a = [false, false, false]; this.hold = -1; if (Math.random() < 0.1 + 0.12 * this.lv.rate) inp.jumpP = true; return; }
     this.retarget -= dt; this.think -= dt; this.fireGap -= dt;
     if (!this.target || !this.target.alive || this.retarget <= 0 || (this.target.invis > 0 && Math.hypot(this.target.x - j.x, this.target.y - j.y) > 90)) this.pickTarget(w);
     const T = this.target;
@@ -2411,6 +2709,8 @@ class Bot {
   }
   goal(w, T) {
     const j = this.j;
+    const gift = this.giftGoal(w);
+    if (gift) return gift;
     let gx = W / 2, gy = 420;
     if (T) {
       const side = j.x >= T.x ? 1 : -1;
@@ -2423,6 +2723,13 @@ class Bot {
     for (let k = 0; k < 10; k++) { if (this.groundBelow(w, gx, gy - 40)) break; gx = lerp(gx, T ? T.x : W / 2, 0.25); }
     if (w.sudden) gy = Math.min(gy, w.jamY - 120);
     return { x: gx, y: gy };
+  }
+  giftGoal(w) {
+    if (!this.greedy || !w.gifts.length) return null;
+    const j = this.j;
+    let best = null, bd = 520;
+    for (const g of w.gifts) { if (g.state !== 'set' && g.y < 260) continue; const d = Math.hypot(g.x - j.x, (g.y - j.y) * 1.4); if (d < bd) { bd = d; best = g; } }
+    return best ? { x: best.x, y: best.y - 6 } : null;
   }
   groundBelow(w, x, y) {
     for (const p of w.plats) if (!p.dead && x > p.x - 4 && x < p.x + p.w + 4 && p.y > y - 6 && p.y < w.jamY) return p;
@@ -2440,7 +2747,8 @@ class Bot {
       t += dt;
       const mx = t < 0.5 ? o.mx : 0;
       const target = mx * P.run;
-      const acc = b.onGround ? (target ? P.accG : P.fricG) : (target ? P.accA : P.fricA);
+      const slip = b.onGround && b.ground && b.ground.ice ? (target ? 0.3 : 0.07) : 1;
+      const acc = (b.onGround ? (target ? P.accG : P.fricG) : (target ? P.accA : P.fricA)) * slip;
       b.vx = approach(b.vx, target, acc * dt);
       if (b.onGround) { coy = P.coyote; air = 1; } else coy -= dt;
       if (o.jump >= 1 && !jumped) { jumped = true; if (coy > 0) b.vy = -P.jumpV; else if (air > 0) { b.vy = -P.airJumpV; air--; } }
@@ -2448,6 +2756,7 @@ class Bot {
       if (t > hold && b.vy < 0 && !dj && jumped && t < hold + dt * 1.5) b.vy *= P.cut;
       b.vy = Math.min(b.vy + P.g * dt, P.maxFall);
       moveBody(b, w.plats, dt);
+      if (b.onGround && w.pads.length) for (const pd of w.pads) if (b.ground === pd.plat && Math.abs(b.x - w.padX(pd)) < 22 + b.hw * 0.4) { b.vy = -PAD_V; b.onGround = false; b.ground = null; air = 1; }
       if (t > 0.3) b.dropPlat = null;
       if (k % 4 === 3) path.push([b.x, b.y]);
       if (b.y - 4 > w.jamY - 8 || b.y > 1400) return { dead: true, t, path };
@@ -2472,6 +2781,8 @@ class Bot {
         case 'spike': if (!mine) out.push({ x: p.x, y: p.y + p.ny * 8, r: p.w / 2 + 26, wt: 1.6, kind: 'spike', p }); break;
         case 'coil': if (!mine) out.push({ x: p.x, y: p.y, r: 46, wt: 1.2, kind: 'zap', p }); break;
         case 'cloud': out.push({ x: p.x, y: p.y, r: p.r, wt: 0.3, kind: 'cloud', p }); break;
+        case 'snowball': if (!mine) out.push({ x: p.x + p.vx * 0.12, y: p.y + p.vy * 0.12, r: 60, wt: 0.8, kind: 'shot', p }); break;
+        case 'dreidel': if (!mine) out.push({ x: p.x + p.vx * 0.25, y: p.y, r: 80, wt: 1.4, kind: 'slam', p }); break;
       }
     }
     for (const a of w.arcs) {
@@ -2576,6 +2887,8 @@ class Bot {
     }
     if (!T) return false;
     const d = Math.hypot(T.x - j.x, T.y - j.y);
+    i = this.ready('lamp');
+    if (i >= 0) { const busy = j.abil.filter((s) => s.id !== 'lamp' && s.cd > 2).length; if (busy >= 2 || (busy >= 1 && Math.random() < 0.06)) { this.press(i, this.aim); return true; } }
     i = this.ready('invis');
     if (i >= 0 && Math.random() < 0.04) { this.press(i, this.aim); return true; }
     i = this.ready('timestop');
@@ -2619,6 +2932,9 @@ class Bot {
         case 'magnet': if (d < 420 && d > 80 && this.los(w, j.x, j.y, T.x, T.y) && Math.random() < 0.5) { this.startHold(i, norm(dx, dy), rand(0.5, 1.2), 'magnet'); return; } break;
         case 'push': if (d < 120) aim = norm(dx, dy); break;
         case 'gust': if (d < 480 && Math.random() < 0.35) aim = norm(dx, dy); break;
+        case 'snowball': if (d > 50 && d < 650 && (T.frozen > 0 ? Math.random() < 0.5 : true)) aim = this.ballistic(w, T, 820, 190, 1300, 1.0, 26, j.vx * 0.3); break;
+        case 'dreidel': if (j.onGround && T.onGround && Math.abs(dy) < 40 && Math.abs(dx) > 40 && Math.abs(dx) < 650) aim = { x: sign(dx), y: 0 }; break;
+        case 'bells': if (d < 190) aim = norm(dx, dy); break;
         case 'throw': if (d < 60) { const out = norm(T.x < W / 2 ? -1 : 1, -0.4); this.startHold(i, out, rand(0.15, 0.4), 'throw'); return; } break;
       }
       if (aim) { this.press(i, this.jitter(aim)); return; }
@@ -2963,6 +3279,7 @@ function drawGlyph(c, id, sh) {
       P(); for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; c.moveTo(Math.cos(a) * 0.55, Math.sin(a) * 0.55); c.lineTo(Math.cos(a) * 0.85, Math.sin(a) * 0.85); } S(W, 0.26);
       P(); c.arc(0, 0, 0.5, 0, TAU); S(W, 0.2);
       break;
+    default: drawWinterGlyph(c, id, sh);
   }
 }
 
@@ -2992,7 +3309,7 @@ function buildBg(A) {
   const g = c.createLinearGradient(0, b.t, 0, JAM_Y); g.addColorStop(0, A.sky[0]); g.addColorStop(1, A.sky[1]);
   c.fillStyle = g; c.fillRect(b.l - 2, b.t - 2, b.r - b.l + 4, b.b - b.t + 4);
   const R = seeded(A.name.length * 991 + 7);
-  const night = A.deco === 'stars';
+  const night = A.deco === 'stars' || !!A.night;
   c.fillStyle = rgba(A.sun, night ? 0.95 : 0.6); c.beginPath(); c.arc(1015, 160, night ? 46 : 64, 0, TAU); c.fill();
   if (night) { c.fillStyle = A.sky[0]; c.beginPath(); c.arc(1033, 148, 40, 0, TAU); c.fill(); for (let i = 0; i < 80; i++) { c.fillStyle = rgba('#ffffff', 0.2 + R() * 0.5); c.beginPath(); c.arc(b.l + R() * (b.r - b.l), b.t + R() * 430, 0.8 + R() * 1.3, 0, TAU); c.fill(); } }
   const span = [b.l - 40, b.r + 40];
@@ -3019,6 +3336,7 @@ function buildBg(A) {
       }
       break;
     case 'stars': wave(560, 22, A.far, 0.005, 3); wave(605, 14, A.near, 0.009, 1); break;
+    case 'houses': case 'lights': case 'pines': drawWinterBg(c, A, R, span, wave); break;
     case 'dunes': wave(545, 26, A.far, 0.0045, 0.4); wave(592, 18, A.near, 0.007, 2.2); break;
     default: wave(540, 30, A.far, 0.004, 0.5); wave(588, 20, A.near, 0.0075, 2);
   }
@@ -3027,7 +3345,7 @@ function buildBg(A) {
 const CLOUDS = Array.from({ length: 6 }, (_, i) => ({ x: i * 260 + Math.random() * 120, y: 80 + Math.random() * 190, s: 0.6 + Math.random() * 0.7, v: 5 + Math.random() * 8 }));
 function drawClouds(ctx, t, A) {
   const b = Gfx.bounds(), span = b.r - b.l + 300;
-  ctx.fillStyle = A.deco === 'stars' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.55)';
+  ctx.fillStyle = A.deco === 'stars' || A.night ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.55)';
   for (const c of CLOUDS) {
     const x = b.l - 150 + ((((c.x + t * c.v) % span) + span) % span), y = c.y;
     rr(ctx, x, y - 14 * c.s, 110 * c.s, 28 * c.s, 14 * c.s); ctx.fill();
@@ -3107,6 +3425,7 @@ function drawAimPreview(ctx, w, j, x, y) {
       break;
     case 'blackhole': trajDots(ctx, w, x + a.x * 14, y - 4, a.x * 560 + j.vx * 0.3, a.y * 560 - 240, 1300, c, 0.6); break;
     case 'smoke': trajDots(ctx, w, x + a.x * 14, y - 4, a.x * 620 + j.vx * 0.3, a.y * 620 - 230, 1400, c, 0.8); break;
+    case 'snowball': trajDots(ctx, w, x + a.x * 14, y - 4 + a.y * 8, a.x * 820 + j.vx * 0.3, a.y * 820 - 190, 1300, c, 1.0); break;
     case 'throw': trajDots(ctx, w, x, y - j.hh - 16, a.x * 1150, a.y * 1150 - 160, PHYS.g, c, 0.9); break;
     case 'missile': line(aimRay(w, ox, oy, a, 1100, false), true); break;
     case 'blink': line(aimRay(w, ox, oy, a, 875, false), true); break;
@@ -3242,6 +3561,7 @@ function drawHat(ctx, id, w, t, face, col) {
       ctx.beginPath(); ctx.moveTo(-w * 0.34, 4); ctx.lineTo(-w * 0.38, -8); ctx.lineTo(-w * 0.17, -1); ctx.lineTo(0, -11); ctx.lineTo(w * 0.17, -1); ctx.lineTo(w * 0.38, -8); ctx.lineTo(w * 0.34, 4); ctx.closePath(); fs('#efc140');
       ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
       break;
+    default: drawWinterHat(ctx, id, w, t, face, col);
   }
 }
 
@@ -3410,6 +3730,7 @@ function drawGrenade(ctx, x, y, r, col, t, fuseFrac, spin) {
 function drawPlatShape(c, p, A) {
   const w = p.w, h = p.h, P = A.plat;
   c.lineJoin = 'round'; c.strokeStyle = OUT;
+  if (A.winter && p.kind !== 'wafer' && drawWinterPlat(c, p, A)) return;
   if (p.kind === 'wafer') {
     rr(c, 0, 0, w, h, 4); c.fillStyle = '#e4e7ed'; c.fill();
     c.save(); rr(c, 0, 0, w, h, 4); c.clip(); c.strokeStyle = 'rgba(29,32,41,0.15)'; c.lineWidth = 1.5;
@@ -3422,12 +3743,14 @@ function drawPlatShape(c, p, A) {
     rr(c, 0, 0, w, h, h / 2); c.fillStyle = P.thin; c.fill();
     c.save(); rr(c, 0, 0, w, h, h / 2); c.clip(); c.fillStyle = mix(P.thin, '#ffffff', 0.25); c.fillRect(0, 0, w, h * 0.38); c.restore();
     rr(c, 0, 0, w, h, h / 2); c.lineWidth = 3; c.stroke();
+    if (A.winter) snowCap(c, w, true, p.seed);
     return;
   }
   const r = Math.min(9, h / 2, w / 2);
   rr(c, 0, 0, w, h, r); c.fillStyle = P.c; c.fill();
   c.save(); rr(c, 0, 0, w, h, r); c.clip(); c.fillStyle = P.top; c.fillRect(0, 0, w, Math.min(8, h * 0.35)); c.strokeStyle = OUT; c.lineWidth = 2; c.beginPath(); c.moveTo(0, Math.min(8, h * 0.35)); c.lineTo(w, Math.min(8, h * 0.35)); c.stroke(); c.restore();
   rr(c, 0, 0, w, h, r); c.lineWidth = 3.2; c.stroke();
+  if (A.winter) { snowCap(c, w, false, p.seed); icicles(c, w, h, p.seed); }
 }
 function drawJam(ctx, w, layer) {
   const A = w.A, b = Gfx.bounds(), t = w.t, jy = w.jamY - (layer === 0 ? 7 : 0);
@@ -3453,6 +3776,7 @@ function renderWorld(ctx, w, opt = {}) {
   if (w.shake > 0) { const s = w.shake, d = w.shakeDir || { x: 1, y: 0 }, o = Math.sin(w.t * 70) * s * 0.55; ctx.translate(d.x * o + rand(-1, 1) * s * 0.12, d.y * o + rand(-1, 1) * s * 0.12); }
   const frame = Math.floor(w.t * ANIM_FPS);
   drawClouds(ctx, w.t, A);
+  drawArenaLive(ctx, w);
   drawJam(ctx, w, 0);
   for (const p of w.plats) {
     const pk = key + ':' + Math.round(p.w) + 'x' + Math.round(p.h);
@@ -3463,6 +3787,7 @@ function renderWorld(ctx, w, opt = {}) {
       if (p.ttl < 1.2) alpha = Math.floor(w.t * 8) % 2 ? 1 : 0.35;
       if (age < 0.12) { ctx.save(); scaled = true; const k = age < 0.06 ? 1.15 : 1; ctx.translate(p.x + p.w / 2, p.y + p.h / 2); ctx.scale(k, k); ctx.translate(-(p.x + p.w / 2), -(p.y + p.h / 2)); }
     }
+    if (p.dreidel) drawDreidelBody(ctx, p, w.t, A);
     ctx.globalAlpha = alpha;
     ctx.drawImage(p.sprite.cv, p.x - p.sprite.pad, p.y - p.sprite.pad, p.w + p.sprite.pad * 2, p.h + p.sprite.pad * 2);
     if (p.kind === 'wafer' && p.owner) { ctx.fillStyle = p.owner.col.c; if (p.vert) ctx.fillRect(p.x + 2, p.y + 4, 4, p.h - 8); else ctx.fillRect(p.x + 4, p.y + p.h - 6, p.w - 8, 4); }
@@ -3470,6 +3795,7 @@ function renderWorld(ctx, w, opt = {}) {
     if (scaled) ctx.restore();
     if (p.engine) drawPlatEngine(ctx, p, w.t);
   }
+  for (const pd of w.pads) drawDonut(ctx, w.padX(pd), pd.plat.y + 1, 1, pd.sq);
   for (const d of w.decals) { const p = d.plat; ctx.fillStyle = d.c; ctx.beginPath(); ctx.ellipse(p.x + d.ox, p.y + 0.5, d.r, 3.6, 0, 0, TAU); ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = OUT; ctx.stroke(); }
   for (const p of w.projs) {
     if (p.k === 'spike') drawSpikes(ctx, p);
@@ -3491,20 +3817,23 @@ function renderWorld(ctx, w, opt = {}) {
   const drawOne = (j) => {
     const [x, y] = ip(j);
     // the pose only changes 15 times a second, for snappy hand-drawn timing
-    if (j._pf !== frame || !j._pose) { j._pf = frame; j._pose = { loco: locoPose(j, w.t), sx: j.sx, sy: j.sy, run: j.run, flip: j.flip, lookX: j.lookX, lookY: j.lookY, blink: j.blink, spin: j.spin, cast: j.castT }; }
+    if ((j._pf !== frame || !j._pose) && !(j.frozen > 0 && j._pose)) { j._pf = frame; j._pose = { loco: locoPose(j, w.t), sx: j.sx, sy: j.sy, run: j.run, flip: j.flip, lookX: j.lookX, lookY: j.lookY, blink: j.blink, spin: j.spin, cast: j.castT }; }
     const P = j._pose, f = j.form();
     const aimingNow = j.aimSlot >= 0 || j.abil.some((a) => a.hold);
-    const mood = j.emote ? 'win' : j.carriedBy || j.stun > 0.2 ? 'dizzy' : !j.onGround && j.vy > 650 ? 'ooh' : aimingNow ? 'angry' : '';
+    const mood = j.emote ? 'win' : j.frozen > 0 ? 'ooh' : j.carriedBy || j.stun > 0.2 ? 'dizzy' : !j.onGround && j.vy > 650 ? 'ooh' : aimingNow ? 'angry' : '';
     const flick = j.invuln > 0 && !f && j.hitFlash <= 0 && Math.floor(w.t * 20) % 2 === 0;
     let alpha = flick ? 0.55 : 1;
     if (j.invis > 0) alpha = 0.09 + (j.invis < 0.6 ? (0.6 - j.invis) * 1.4 : 0);
     const sp = Math.hypot(j.vx, j.vy), fast = sp > 950 && !f && (j.state && j.state.k === 'dash' || j.stun > 0 || j.engine);
     if (fast) drawSmear(ctx, j, x, y, alpha);
     if (j.engine) drawJetpack(ctx, j, x, y, w.t);
+    if (j.lampT > 0 && j.invis <= 0) drawLampFlame(ctx, j, x, y, w.t);
     drawJelly(ctx, { x, y: y + j.hh, col: j.col, hat: j.hat, size: j.size, loco: P.loco, sx: P.sx, sy: P.sy, vx: j.vx, vy: j.vy, t: w.t + j.slot, wob: j.wob, look: { x: P.lookX, y: P.lookY }, blink: P.blink, mood, alpha, form: f, run: P.run, ground: j.onGround, flip: P.flip, flipDir: j.flipDir, cast: P.cast, castDir: j.castDir, charge: aimingNow, spin: P.spin, seed: j.slot + 1, dir: j.state && j.state.k === 'drill' ? { x: j.state.dx, y: j.state.dy } : null, white: j.hitFlash > 0, vib: j.vib, stretch: fast ? { a: Math.atan2(j.vy, j.vx), k: clamp((sp - 900) / 900, 0.2, 0.55) } : null });
     if (j.invis > 0) { ctx.strokeStyle = rgba('#ffffff', 0.4); ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.ellipse(x, y - 1, 18 * j.size, 15 * j.size, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
     drawHeld(ctx, j, x, y, w.t);
     drawProp(ctx, j, x, y, w, alpha);
+    if (j.frozen > 0) drawIceBlock(ctx, j, x, y, w.t);
+    if (j.shield > 0 && j.invis <= 0) drawShield(ctx, j, x, y, w.t);
     if (j.swapGlow > 0) { ctx.strokeStyle = rgba(j.col.c, j.swapGlow * 1.4); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 24 + (0.5 - j.swapGlow) * 30, 0, TAU); ctx.stroke(); }
     if (j.shrinkHits > 0) for (let k = 0; k < j.shrinkHits; k++) { ctx.fillStyle = UIC.danger; ctx.beginPath(); ctx.arc(x - (j.shrinkHits - 1) * 5 + k * 10, y - j.hh - 10 * j.size, 3, 0, TAU); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke(); }
     if (opt.tags && j.invis <= 0 && !j.clone) drawTag(ctx, j, x, y, w);
@@ -3513,6 +3842,8 @@ function renderWorld(ctx, w, opt = {}) {
   for (const j of w.jellies) if (j.alive && j !== stopper) drawOne(j);
   for (const p of w.projs) if (!['spike', 'coil', 'hook', 'cloud', 'gust'].includes(p.k) && !(p.k === 'mine' && p.state === 'set') && !(p.k === 'arrow' && p.stuck) && !(p.k === 'hole' && p.active)) drawProj(ctx, p, w, ip(p));
   for (const p of w.projs) if (p.k === 'hook') drawHook(ctx, p);
+  for (const g of w.gifts) drawGift(ctx, g, ip(g), w.t);
+  if (A.winter) drawSnowfall(ctx, w.t, 70);
   for (const b of w.beams) drawBeam(ctx, b, w.t);
   for (const f of w.fx) if (f.k === 'sink') { const u = stepU(f); drawJelly(ctx, { x: f.x, y: f.y + 30 * (1 - u) + 6, col: f.col, size: f.size || 1, sx: 1 + (1 - u) * 0.3, sy: u * 0.6 + 0.4, alpha: u, dead: true, t: w.t, shadow: false }); }
   drawJam(ctx, w, 1);
@@ -3532,7 +3863,7 @@ function renderWorld(ctx, w, opt = {}) {
 }
 // ---------- props: the gadget an ability uses, held at the body and turned with the aim (360°)
 const PROP_GUNS = new Set(['missile', 'blink', 'engine', 'hook', 'grow', 'shrink', 'dupe', 'magnet', 'beam', 'gust']);
-const PROP_HELD = new Set(['mine', 'tesla', 'smoke', 'blackhole']);
+const PROP_HELD = new Set(['mine', 'tesla', 'smoke', 'blackhole', 'snowball']);
 const RAY_TINT = { grow: '#52bd78', shrink: '#ef6fa8', dupe: '#9b7bf0' };
 function propFor(j) {
   if (j.aimSlot >= 0) { const id = j.abil[j.aimSlot].id; if (PROP_GUNS.has(id) || PROP_HELD.has(id)) return { id, a: j.aim, k: 9 }; }
@@ -3551,6 +3882,7 @@ function drawProp(ctx, j, x, y, w, alpha) {
     if (id === 'mine') drawMine(ctx, { state: 'fly', arm: 1, owner: j, scale: 0.85 * sz, nx: 0, ny: -1 }, t, [hx, hy]);
     else if (id === 'tesla') { ctx.translate(hx, hy + 8 * sz); ctx.scale(0.62 * sz, 0.62 * sz); drawCoil(ctx, { x: 0, y: 0, state: 'set', owner: j, nx: 0, ny: -1 }, t); }
     else if (id === 'smoke') { ctx.lineWidth = 2.2; ctx.strokeStyle = OUT; ctx.beginPath(); rr(ctx, hx - 3.5, hy - 12, 7, 6, 1.5); ctx.fillStyle = '#4a505e'; ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(hx, hy, 8 * sz, 0, TAU); ctx.fillStyle = '#9aa1ad'; ctx.fill(); ctx.stroke(); }
+    else if (id === 'snowball') drawSnowball(ctx, hx, hy, 8 * sz);
     else drawCore(ctx, hx, hy, 0.95 * sz, j.col);
     ctx.restore(); return;
   }
@@ -3817,6 +4149,8 @@ function drawProj(ctx, p, w, pos) {
       ctx.beginPath(); ctx.arc(x, y, p.r * 0.55, 0, TAU); ctx.fillStyle = p.owner.col.c; ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke();
       break;
     case 'hole': drawCore(ctx, x, y, 1, p.owner.col); break;
+    case 'snowball': { const sp = Math.hypot(p.vx, p.vy); if (sp > 450 && !w.isFrozen(p)) drawStreak(ctx, x, y, p.vx, p.vy, clamp(sp * 0.035, 8, 34), p.r * 0.85, '#ffffff'); drawSnowball(ctx, x, y, p.r); break; }
+    case 'dreidel': drawDreidelTop(ctx, x, y + p.r - 11, 1, p.spin, p.owner.col, t); break;
     case 'smokebomb':
       ctx.lineWidth = 2.2; ctx.strokeStyle = OUT;
       ctx.beginPath(); rr(ctx, x - 3.5, y - p.r - 5, 7, 6, 1.5); ctx.fillStyle = '#4a505e'; ctx.fill(); ctx.stroke();
@@ -3866,6 +4200,16 @@ function drawFx(ctx, w) {
         break;
       }
       case 'popbody': drawJelly(ctx, { x: f.x, y: f.y, col: f.col, size: f.size, white: true, dead: true, sx: 1.25, sy: 0.85, t: w.t, vib: 1, shadow: false }); break;
+      case 'label': {
+        const yy = f.y, a = f.life < 0.3 ? f.life / 0.3 : 1;
+        ctx.globalAlpha = a; setFont(ctx, 15, 700); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 4.5; ctx.strokeStyle = OUT; ctx.strokeText(f.text, f.x, yy); ctx.fillStyle = f.c; ctx.fillText(f.text, f.x, yy); ctx.globalAlpha = 1; break;
+      }
+      case 'note': {
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.scale(f.size, f.size); ctx.globalAlpha = Math.min(1, u * 2);
+        ctx.beginPath(); ctx.moveTo(2.6, 0); ctx.lineTo(2.6, -12); ctx.lineTo(8, -9); ctx.lineWidth = 4.5; ctx.strokeStyle = OUT; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = f.c; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, 0, 3.6, 2.8, -0.4, 0, TAU); ctx.fillStyle = f.c; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = OUT; ctx.stroke(); ctx.restore(); break;
+      }
       case 'spark': ctx.fillStyle = f.c; ctx.fillRect(f.x - f.size / 2, f.y - f.size / 2, f.size, f.size); break;
       case 'sprinkle': case 'chunk': {
         ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(Math.floor(f.rot * 2) / 2); const z = (f.k === 'chunk' ? f.size : 5) * (0.5 + u * 0.5);
@@ -3879,6 +4223,444 @@ function drawFx(ctx, w) {
     }
   }
   ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------- winter-render.js (Winter Lights art: stages, snow, presents, donuts, ice, hats, icons)
+const BULBS = ['#ef5b5b', '#efc140', '#52bd78', '#4a82ee'];
+function newBadge(ctx, x, y) {
+  ctx.save(); ctx.lineJoin = 'round';
+  rr(ctx, x, y, 34, 15, 7.5); ctx.fillStyle = '#e04848'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+  txt(ctx, 'NEW', x + 17, y + 8, 9, '#ffffff', 'center', { ls: 0.8 });
+  ctx.restore();
+}
+// falling snow in world space (deterministic, no state)
+function drawSnowfall(ctx, t, n, alpha = 1) {
+  const b = Gfx.bounds(), wd = b.r - b.l + 40, ht = b.b - b.t + 40;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(60,80,130,0.32)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const r1 = (i * 0.618034) % 1, r2 = (i * 0.414214 + 0.3) % 1, r3 = (i * 0.732051 + 0.1) % 1;
+    const sp = 32 + r3 * 52, sz = 1.4 + r2 * 2.3;
+    const y = b.t - 20 + ((((r2 * ht + t * sp) % ht) + ht) % ht);
+    const x = b.l - 20 + ((((r1 * wd + Math.sin(t * (0.5 + r3) + i) * 16 + t * 10) % wd) + wd) % wd);
+    ctx.moveTo(x + sz, y); ctx.arc(x, y, sz, 0, TAU);
+  }
+  ctx.fill(); ctx.stroke(); ctx.restore();
+}
+// ---------- backgrounds
+function bgHouse(c, x, base, wd, ht, R, col, win) {
+  const peak = base - ht - 26 - R() * 22;
+  c.fillStyle = col; c.fillRect(x, base - ht, wd, ht + 80);
+  c.beginPath(); c.moveTo(x - 7, base - ht + 1); c.lineTo(x + wd / 2, peak); c.lineTo(x + wd + 7, base - ht + 1); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.78)';
+  c.beginPath(); c.moveTo(x - 7, base - ht + 1); c.lineTo(x + wd / 2, peak); c.lineTo(x + wd + 7, base - ht + 1); c.lineTo(x + wd - 1, base - ht + 6); c.lineTo(x + wd / 2, peak + 7); c.lineTo(x + 1, base - ht + 6); c.closePath(); c.fill();
+  if (R() < 0.5) { c.fillStyle = col; c.fillRect(x + wd * 0.68, peak + 6, 10, 26); c.fillStyle = 'rgba(255,255,255,0.78)'; c.fillRect(x + wd * 0.68 - 1, peak + 4, 12, 4); }
+  for (let ry = base - ht + 16; ry < base - 14; ry += 30) for (let rx = x + 10; rx < x + wd - 16; rx += 24) {
+    if (R() > 0.62) continue;
+    c.fillStyle = win; c.fillRect(rx, ry, 11, 13);
+    c.fillStyle = col; c.fillRect(rx + 5, ry, 1.5, 13); c.fillRect(rx, ry + 6, 11, 1.5);
+  }
+}
+function bgPine(c, x, base, h, col, snow) {
+  c.fillStyle = col; c.fillRect(x - 3, base - h * 0.18, 6, h * 0.2);
+  for (let k = 0; k < 3; k++) {
+    const ty = base - h * 0.15 - k * h * 0.27, wd = h * (0.42 - k * 0.1), top = ty - h * 0.38;
+    c.fillStyle = col; c.beginPath(); c.moveTo(x - wd, ty); c.lineTo(x, top); c.lineTo(x + wd, ty); c.closePath(); c.fill();
+    if (snow) { c.fillStyle = snow; c.beginPath(); c.moveTo(x - wd * 0.42, top + (ty - top) * 0.42); c.lineTo(x, top); c.lineTo(x + wd * 0.42, top + (ty - top) * 0.42); c.quadraticCurveTo(x, top + (ty - top) * 0.3, x - wd * 0.42, top + (ty - top) * 0.42); c.fill(); }
+  }
+}
+const MENORAH = { x: 640, y: 300, arm: 25 };
+function menorahFlames() {
+  const M = MENORAH, out = [];
+  for (let k = -4; k <= 4; k++) out.push(k === 0 ? [M.x, M.y - 58] : [M.x + k * M.arm, M.y - 28]);
+  return out;
+}
+function drawWinterBg(c, A, R, span, wave) {
+  switch (A.deco) {
+    case 'houses': {
+      let x = span[0];
+      while (x < span[1]) { const wd = 70 + R() * 70, ht = 60 + R() * 120; bgHouse(c, x, 604, wd, ht, R, A.far, 'rgba(255,217,138,0.9)'); x += wd + 10 + R() * 34; }
+      wave(600, 9, A.near, 0.006, 1.2);
+      break;
+    }
+    case 'lights': {
+      let x = span[0];
+      while (x < span[1]) { const wd = 60 + R() * 60, ht = 40 + R() * 90; if (x + wd < 440 || x > 840) bgHouse(c, x, 610, wd, ht, R, A.far, 'rgba(159,194,255,0.75)'); x += wd + 12 + R() * 30; }
+      // a tall arched window with a lit hanukkiah on the sill
+      const fr = mix(A.near, '#ffffff', 0.14);
+      c.fillStyle = fr; c.beginPath(); c.moveTo(462, 470); c.lineTo(462, 236); c.arc(640, 236, 178, Math.PI, 0); c.lineTo(818, 470); c.closePath(); c.fill();
+      const pane = c.createLinearGradient(0, 70, 0, 450); pane.addColorStop(0, '#0d1433'); pane.addColorStop(1, '#1c2a62');
+      c.fillStyle = pane; c.beginPath(); c.moveTo(478, 452); c.lineTo(478, 238); c.arc(640, 238, 162, Math.PI, 0); c.lineTo(802, 452); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.7)'; for (let i = 0; i < 16; i++) { c.beginPath(); c.arc(500 + R() * 280, 110 + R() * 150, 0.8 + R() * 1.2, 0, TAU); c.fill(); }
+      c.fillStyle = fr; c.fillRect(637, 76, 6, 376); c.fillRect(478, 238, 324, 6);
+      c.fillRect(446, 450, 388, 16);
+      const g = '#d9b75c', M = MENORAH;
+      c.strokeStyle = g; c.lineCap = 'round'; c.lineWidth = 6;
+      for (let k = 1; k <= 4; k++) { c.beginPath(); c.arc(M.x, M.y, k * M.arm, 0, Math.PI); c.stroke(); }
+      c.fillStyle = g; c.fillRect(M.x - 4, M.y - 40, 8, 150); rr(c, M.x - 44, 436, 88, 15, 6); c.fill(); rr(c, M.x - 18, 424, 36, 16, 5); c.fill();
+      for (const [fx, fy] of menorahFlames()) {
+        rr(c, fx - 7, fy + 22, 14, 5, 2); c.fillStyle = g; c.fill();
+        c.fillStyle = '#eef3ff'; rr(c, fx - 3.5, fy + 4, 7, 19, 2); c.fill();
+      }
+      wave(612, 9, A.near, 0.008, 1);
+      break;
+    }
+    case 'pines': {
+      wave(548, 26, A.far, 0.0045, 0.4);
+      for (let i = 0; i < 22; i++) { const x = span[0] + R() * (span[1] - span[0]); bgPine(c, x, 560 + R() * 40, 70 + R() * 70, '#a9c3d8', 'rgba(255,255,255,0.9)'); }
+      wave(598, 12, A.near, 0.0075, 2.1);
+      for (let i = 0; i < 9; i++) { const x = span[0] + R() * (span[1] - span[0]); bgPine(c, x, 640, 90 + R() * 60, '#8fb0c9', '#ffffff'); }
+      // a snowman by the pond
+      const sx = 1190, sy = 612;
+      c.fillStyle = '#ffffff'; c.strokeStyle = 'rgba(70,95,130,0.45)'; c.lineWidth = 2;
+      for (const [dy, r] of [[0, 24], [-36, 17], [-62, 12]]) { c.beginPath(); c.arc(sx, sy + dy, r, 0, TAU); c.fill(); c.stroke(); }
+      c.fillStyle = '#2b303b'; c.beginPath(); c.arc(sx - 4, sy - 65, 1.8, 0, TAU); c.arc(sx + 5, sy - 65, 1.8, 0, TAU); c.fill();
+      c.fillStyle = '#f5914a'; c.beginPath(); c.moveTo(sx, sy - 61); c.lineTo(sx + 12, sy - 59); c.lineTo(sx, sy - 57); c.fill();
+      c.fillStyle = '#e04848'; c.fillRect(sx - 14, sy - 52, 28, 5); c.fillRect(sx + 6, sy - 50, 5, 14);
+      break;
+    }
+  }
+}
+// animated parts of a stage: candle flames and twinkling lights
+function drawArenaLive(ctx, w) {
+  const A = w.A, fr = Math.floor(w.t * ANIM_FPS);
+  if (A.deco === 'lights') {
+    menorahFlames().forEach(([x, y], i) => {
+      const k = (fr + i * 3) % 4, h = [11, 13, 10, 12][k], wv = [0, 0.8, -0.6, 0.3][k];
+      const gl = ctx.createRadialGradient(x, y - 4, 1, x, y - 4, 15); gl.addColorStop(0, 'rgba(255,205,110,0.55)'); gl.addColorStop(1, 'rgba(255,205,110,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y - 4, 15, 0, TAU); ctx.fill();
+      flame(ctx, x + wv, y + 4, 4.6, h, '#ffb547', '#ffe78a');
+    });
+  } else if (A.deco === 'houses') {
+    for (const [x1, y1, x2, y2] of [[60, 150, 560, 168], [720, 168, 1220, 150]]) {
+      ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, y1);
+      const mx = (x1 + x2) / 2, my = Math.max(y1, y2) + 46;
+      ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+      for (let k = 1; k < 16; k++) {
+        const u = k / 16, x = (1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * mx + u * u * x2, y = (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * my + u * u * y2;
+        const on = (fr >> 2) % 2 === k % 2, col = BULBS[k % 4];
+        if (on) { ctx.fillStyle = rgba(col, 0.25); ctx.beginPath(); ctx.arc(x, y + 5, 9, 0, TAU); ctx.fill(); }
+        ctx.beginPath(); ctx.ellipse(x, y + 5, 3.4, 4.6, 0, 0, TAU); ctx.fillStyle = on ? col : mix(col, '#1d2029', 0.45); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+      }
+    }
+  }
+}
+function flame(ctx, x, y, wd, h, outer, inner) {
+  ctx.beginPath(); ctx.moveTo(x, y - h); ctx.quadraticCurveTo(x + wd * 1.3, y - h * 0.35, x, y); ctx.quadraticCurveTo(x - wd * 1.3, y - h * 0.35, x, y - h); ctx.closePath();
+  ctx.fillStyle = outer; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y - h * 0.55); ctx.quadraticCurveTo(x + wd * 0.6, y - h * 0.2, x, y - 1); ctx.quadraticCurveTo(x - wd * 0.6, y - h * 0.2, x, y - h * 0.55); ctx.fillStyle = inner; ctx.fill();
+}
+// ---------- winter platforms
+function snowCap(c, w, thin, seed) {
+  const R = seeded(seed), base = thin ? 3.5 : 5;
+  c.beginPath(); c.moveTo(-2.5, base); c.quadraticCurveTo(-3, -4.5, 6, -4.5); c.lineTo(w - 6, -4.5); c.quadraticCurveTo(w + 3, -4.5, w + 2.5, base);
+  let x = w + 2.5;
+  while (x > -2) { const nx = Math.max(-2.5, x - (11 + R() * 15)); const drop = base + 2 + R() * (thin ? 3 : 7); c.quadraticCurveTo((x + nx) / 2, drop * 1.5 - base * 0.5, nx, base); x = nx; }
+  c.closePath(); c.fillStyle = '#ffffff'; c.fill(); c.lineWidth = 2.4; c.strokeStyle = OUT; c.lineJoin = 'round'; c.stroke();
+}
+function icicles(c, w, h, seed) {
+  const R = seeded(seed + 7);
+  for (let x = 14; x < w - 10; x += 22 + R() * 26) {
+    if (R() < 0.35) continue;
+    const L = 7 + R() * 9;
+    c.beginPath(); c.moveTo(x - 4, h - 1); c.lineTo(x + 4, h - 1); c.lineTo(x, h + L); c.closePath();
+    c.fillStyle = '#e3f5ff'; c.fill(); c.lineWidth = 2; c.strokeStyle = OUT; c.stroke();
+  }
+}
+function drawWinterPlat(c, p, A) {
+  const w = p.w, h = p.h;
+  c.lineJoin = 'round'; c.strokeStyle = OUT;
+  if (p.ice) {
+    const r = p.thin ? h / 2 : Math.min(9, h / 2, w / 2);
+    rr(c, 0, 0, w, h, r); c.fillStyle = p.thin ? '#c3e6fa' : '#a6d5f0'; c.fill();
+    c.save(); rr(c, 0, 0, w, h, r); c.clip();
+    c.fillStyle = '#eaf8ff'; c.fillRect(0, 0, w, Math.min(8, h * 0.38));
+    c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 3;
+    const R = seeded(p.seed);
+    for (let x = 18 + R() * 20; x < w - 10; x += 46 + R() * 50) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + h * 0.9, 0); c.stroke(); c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 8, h); c.lineTo(x + 8 + h * 0.9, 0); c.stroke(); c.lineWidth = 3; }
+    if (!p.thin) { c.strokeStyle = 'rgba(29,32,41,0.18)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(w * 0.3, h * 0.45); c.lineTo(w * 0.34, h * 0.7); c.lineTo(w * 0.4, h * 0.62); c.stroke(); }
+    c.restore();
+    rr(c, 0, 0, w, h, r); c.lineWidth = 3.2; c.strokeStyle = OUT; c.stroke();
+    if (!p.thin) icicles(c, w, h, p.seed);
+    return true;
+  }
+  if (p.chimney) {
+    rr(c, 0, 8, w, h - 8, 3); c.fillStyle = '#a4524a'; c.fill();
+    c.save(); rr(c, 0, 8, w, h - 8, 3); c.clip(); c.strokeStyle = '#7d3a35'; c.lineWidth = 1.6;
+    for (let y = 18, row = 0; y < h; y += 10, row++) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); for (let x = (row % 2) * 9; x < w; x += 18) { c.beginPath(); c.moveTo(x, y - 10); c.lineTo(x, y); c.stroke(); } }
+    c.restore();
+    rr(c, 0, 8, w, h - 8, 3); c.lineWidth = 3; c.stroke();
+    rr(c, -5, 0, w + 10, 11, 3); c.fillStyle = '#6f6b7d'; c.fill(); c.lineWidth = 3; c.stroke();
+    c.save(); c.translate(-5, 0); snowCap(c, w + 10, true, p.seed); c.restore();
+    return true;
+  }
+  return false;
+}
+// the spinning top that holds up a Candle Night platform
+function drawDreidelBody(ctx, p, t, A) {
+  const cx = p.x + p.w / 2, top = p.y + p.h - 2, bw = Math.min(84, p.w * 0.64), bh = 40;
+  const fr = Math.floor(t * ANIM_FPS), k = Math.floor(fr / 3) % 4, wob = Math.sin(fr * 0.9) * 0.05;
+  ctx.save(); ctx.translate(cx, top); ctx.rotate(wob); ctx.lineJoin = 'round'; ctx.strokeStyle = OUT;
+  ctx.beginPath(); ctx.moveTo(-bw / 2, 0); ctx.lineTo(bw / 2, 0); ctx.lineTo(bw / 2, bh); ctx.lineTo(0, bh + 28); ctx.lineTo(-bw / 2, bh); ctx.closePath();
+  ctx.fillStyle = '#5577d6'; ctx.fill();
+  ctx.save(); ctx.clip();
+  const edge = Math.sin(fr * 0.55) * bw * 0.32;
+  ctx.fillStyle = '#4362bd'; ctx.fillRect(edge, 0, bw, bh + 30);
+  ctx.strokeStyle = 'rgba(29,32,41,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(edge, 0); ctx.lineTo(edge, bh + 30); ctx.stroke();
+  ctx.restore();
+  ctx.beginPath(); ctx.moveTo(-bw / 2, 0); ctx.lineTo(bw / 2, 0); ctx.lineTo(bw / 2, bh); ctx.lineTo(0, bh + 28); ctx.lineTo(-bw / 2, bh); ctx.closePath();
+  ctx.lineWidth = 3; ctx.stroke();
+  hebLetter(ctx, k, edge * 0.45 - 6, bh * 0.5, 24, '#ffffff', 3.4);
+  ctx.restore();
+}
+// the four letters on a dreidel, drawn as simple strokes in a 1x1 box
+function hebLetter(ctx, k, x, y, s, col, lw) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.beginPath();
+  if (k === 0) { ctx.moveTo(-0.2, -0.4); ctx.lineTo(0.15, -0.4); ctx.lineTo(0.15, 0.4); ctx.lineTo(-0.25, 0.4); }
+  else if (k === 1) { ctx.moveTo(-0.15, -0.4); ctx.lineTo(0.1, -0.4); ctx.lineTo(0.1, 0.4); ctx.moveTo(0.1, 0.08); ctx.lineTo(-0.2, 0.4); }
+  else if (k === 2) { ctx.moveTo(-0.3, -0.4); ctx.lineTo(0.3, -0.4); ctx.lineTo(0.3, 0.4); ctx.moveTo(-0.2, -0.08); ctx.lineTo(-0.2, 0.4); }
+  else { ctx.moveTo(-0.34, -0.4); ctx.lineTo(-0.24, 0.4); ctx.lineTo(0.26, 0.4); ctx.lineTo(0.34, -0.4); ctx.moveTo(0, -0.4); ctx.lineTo(0, 0.4); }
+  ctx.restore();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+}
+// ---------- jelly donuts (sufganiyot): squash when someone bounces
+function drawDonut(ctx, x, y, s, sq) {
+  const k = sq > 0.66 ? 1 : sq > 0.33 ? 0.5 : sq > 0 ? -0.25 : 0;
+  const sx = s * (1 + k * 0.35), sy = s * (1 - k * 0.45);
+  ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy); ctx.lineJoin = 'round'; ctx.strokeStyle = OUT;
+  ctx.beginPath(); ctx.ellipse(0, -8, 22, 9, 0, 0, TAU); ctx.fillStyle = '#d68f4c'; ctx.fill(); ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, -8, 22, 9, 0, 0, TAU); ctx.clip();
+  ctx.fillStyle = '#b8743a'; ctx.fillRect(-24, -6, 48, 8);
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-2, -13, 20, 6, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.ellipse(0, -8, 22, 9, 0, 0, TAU); ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(2, -15, 6, 3.6, 0, 0, TAU); ctx.fillStyle = '#d8324a'; ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(0, -16, 2, 1, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+// ---------- presents
+function drawGiftBox(ctx, x, y, s, col, t) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = OUT;
+  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 5, -15, 5.5, 3.6, sd * 0.55, 0, TAU); ctx.fillStyle = col[1]; ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); rr(ctx, -10, -9, 20, 20, 3); ctx.fillStyle = col[0]; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = col[1]; ctx.fillRect(-2.5, -8, 5, 18);
+  ctx.beginPath(); rr(ctx, -12, -13, 24, 6, 2); ctx.fillStyle = col[0]; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = col[1]; ctx.fillRect(-2.5, -12, 5, 4);
+  ctx.beginPath(); ctx.arc(0, -14, 2.6, 0, TAU); ctx.fillStyle = col[1]; ctx.fill(); ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.restore();
+}
+function drawGift(ctx, g, pos, t) {
+  const [x, y] = pos, col = GIFT_COLS[g.seed % GIFT_COLS.length], fr = Math.floor(t * ANIM_FPS);
+  if (g.state === 'set' && g.life < 2.2 && fr % 4 < 2) ctx.globalAlpha = 0.45;
+  if (g.state === 'fall') {
+    const cy = y - 44;
+    ctx.strokeStyle = OUT; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 20, cy); ctx.lineTo(x - 9, y - 12); ctx.moveTo(x + 20, cy); ctx.lineTo(x + 9, y - 12); ctx.moveTo(x, cy - 2); ctx.lineTo(x, y - 14); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 23, cy); ctx.quadraticCurveTo(x - 22, cy - 22, x, cy - 22); ctx.quadraticCurveTo(x + 22, cy - 22, x + 23, cy); ctx.quadraticCurveTo(x + 11.5, cy - 5, x, cy); ctx.quadraticCurveTo(x - 11.5, cy - 5, x - 23, cy); ctx.closePath();
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = col[0]; ctx.fillRect(x - 8, cy - 24, 16, 26); ctx.restore();
+    ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  const hop = g.state === 'set' && fr % 20 < 2 ? -3 : 0, sq = g.state === 'set' && g.land < 0.12 ? 1.18 : 1;
+  ctx.save(); ctx.translate(x, y + 11); ctx.scale(sq, 2 - sq); drawGiftBox(ctx, 0, -11 + hop, 1, col, t); ctx.restore();
+  if (g.state === 'set' && fr % 24 < 3) { ctx.fillStyle = '#ffffff'; star(ctx, x + 12, y - 16, 5, 1.8, 4, 0); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+// ---------- statuses on a player
+function drawIceBlock(ctx, j, x, y, t) {
+  const s = j.size, hw = j.hw + 6 * s, top = y - j.hh - 12 * s, bot = y + j.hh + 3, l = x - hw, wd = hw * 2;
+  ctx.save(); ctx.lineJoin = 'round';
+  rr(ctx, l, top, wd, bot - top, 7 * s); ctx.fillStyle = 'rgba(190,232,255,0.55)'; ctx.fill();
+  ctx.save(); rr(ctx, l, top, wd, bot - top, 7 * s); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 4 * s; ctx.beginPath(); ctx.moveTo(l + wd * 0.2, bot); ctx.lineTo(l + wd * 0.55, top); ctx.stroke();
+  ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(l + wd * 0.4, bot); ctx.lineTo(l + wd * 0.75, top); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(l, top, wd, 4 * s);
+  ctx.restore();
+  rr(ctx, l, top, wd, bot - top, 7 * s); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+  if (j.frozen < 0.5) {
+    ctx.lineWidth = 1.8; ctx.beginPath();
+    ctx.moveTo(l + wd * 0.5, top); ctx.lineTo(l + wd * 0.42, top + (bot - top) * 0.3); ctx.lineTo(l + wd * 0.58, top + (bot - top) * 0.5); ctx.lineTo(l + wd * 0.46, bot);
+    ctx.moveTo(l, top + (bot - top) * 0.4); ctx.lineTo(l + wd * 0.22, top + (bot - top) * 0.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawShield(ctx, j, x, y, t) {
+  if (j.shield < 1.6 && Math.floor(t * 10) % 2) return;
+  const r = 25 * j.size, fr = Math.floor(t * ANIM_FPS);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y - 1, r, 0, TAU); ctx.fillStyle = 'rgba(220,240,255,0.18)'; ctx.fill();
+  ctx.lineWidth = 4.5; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = 2.2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - 1, r - 6, -2.5 + (fr % 8) * 0.04, -1.7 + (fr % 8) * 0.04); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
+  ctx.restore();
+}
+function drawLampFlame(ctx, j, x, y, t) {
+  // a little flame that hovers behind the shoulder while the lamp is lit
+  const fr = Math.floor(t * ANIM_FPS), k = fr % 4, fx = x - j.facing * 21 * j.size, fy = y - j.hh * 0.4 - (fr % 8 < 4 ? 1 : 0);
+  ctx.fillStyle = 'rgba(255,200,90,0.2)'; ctx.beginPath(); ctx.arc(x, y, 30 * j.size, 0, TAU); ctx.fill();
+  flame(ctx, fx + [0, 0.8, -0.6, 0.3][k], fy, 4.6, [13, 15, 12, 14][k], '#ffb547', '#ffe78a');
+}
+// ---------- winter projectiles
+function drawSnowball(ctx, x, y, r) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = '#d3e7f6'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 1.05, 0, TAU); ctx.rect(x - r * 2, y - r * 2, r * 4, r * 4); ctx.fill('evenodd'); ctx.restore();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.lineWidth = 2.4; ctx.strokeStyle = OUT; ctx.stroke();
+}
+function drawDreidelTop(ctx, x, y, s, spin, col, t) {
+  const fr = Math.floor(t * ANIM_FPS), k = Math.floor(spin / 1.6) % 4, edge = Math.sin(spin) * 8;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(fr * 1.3) * 0.08); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = OUT;
+  ctx.beginPath(); rr(ctx, -2.2, -19, 4.4, 9, 1.5); ctx.fillStyle = '#f1f3f6'; ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+  const body = () => { ctx.beginPath(); ctx.moveTo(-9, -11); ctx.lineTo(9, -11); ctx.lineTo(9, 3); ctx.lineTo(0, 11); ctx.lineTo(-9, 3); ctx.closePath(); };
+  body(); ctx.fillStyle = col.c; ctx.fill();
+  ctx.save(); body(); ctx.clip(); ctx.fillStyle = col.deep || col.c; ctx.fillRect(edge, -12, 20, 24); ctx.restore();
+  body(); ctx.lineWidth = 2.4; ctx.stroke();
+  hebLetter(ctx, k, edge * 0.4 - 3, -4, 9, '#ffffff', 2);
+  ctx.restore();
+}
+// ---------- winter hats (origin at the top middle of the head)
+function drawWinterHat(ctx, id, w, t, face, col) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2; ctx.strokeStyle = OUT;
+  const fs = (c) => { ctx.fillStyle = c; ctx.fill(); ctx.stroke(); };
+  switch (id) {
+    case 'santa': {
+      ctx.save(); ctx.scale(face, 1);
+      ctx.beginPath(); ctx.moveTo(-w * 0.44, 3); ctx.lineTo(w * 0.44, 3); ctx.quadraticCurveTo(w * 0.4, -12, w * 0.02, -15); ctx.quadraticCurveTo(-w * 0.42, -16, -w * 0.68, -3); ctx.quadraticCurveTo(-w * 0.44, -8, -w * 0.3, -2); ctx.closePath(); fs('#e04848');
+      ctx.beginPath(); rr(ctx, -w * 0.53, -0.5, w * 1.06, 7, 3.5); fs('#ffffff');
+      ctx.beginPath(); ctx.arc(-w * 0.68, -3, 3.8, 0, TAU); fs('#ffffff');
+      ctx.restore(); break;
+    }
+    case 'elf': {
+      ctx.save(); ctx.scale(face, 1);
+      ctx.beginPath(); ctx.moveTo(-w * 0.42, 2); ctx.lineTo(w * 0.42, 2); ctx.quadraticCurveTo(w * 0.3, -14, w * 0.52, -24); ctx.quadraticCurveTo(w * 0.05, -16, -w * 0.42, 2); ctx.closePath(); fs('#3fa860');
+      ctx.beginPath(); rr(ctx, -w * 0.5, -0.5, w, 6, 3); fs('#e04848');
+      ctx.beginPath(); ctx.arc(w * 0.52, -24, 3, 0, TAU); fs('#efc140');
+      ctx.restore(); break;
+    }
+    case 'antlers':
+      for (const sd of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(sd * w * 0.2, 5); ctx.quadraticCurveTo(sd * w * 0.26, -5, sd * w * 0.44, -13);
+        ctx.moveTo(sd * w * 0.27, -4); ctx.lineTo(sd * w * 0.5, -6); ctx.moveTo(sd * w * 0.36, -9); ctx.lineTo(sd * w * 0.3, -17);
+        ctx.lineWidth = 5.5; ctx.strokeStyle = OUT; ctx.stroke(); ctx.lineWidth = 2.6; ctx.strokeStyle = '#a5754b'; ctx.stroke();
+      }
+      ctx.lineWidth = 2; ctx.strokeStyle = OUT;
+      break;
+    case 'earmuffs':
+      ctx.beginPath(); ctx.arc(0, 7, w * 0.5, Math.PI * 1.08, Math.PI * 1.92); ctx.lineWidth = 5.5; ctx.stroke(); ctx.lineWidth = 2.6; ctx.strokeStyle = '#8a93a3'; ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = OUT;
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * w * 0.5, 9, 5.8, 0, TAU); fs('#f6f7f9'); ctx.beginPath(); ctx.arc(sd * w * 0.5, 9, 2.6, 0, TAU); ctx.fillStyle = '#e96aae'; ctx.fill(); }
+      break;
+    case 'donut':
+      ctx.beginPath(); ctx.ellipse(0, -2, w * 0.4, 6.5, 0, 0, TAU); fs('#d68f4c');
+      ctx.save(); ctx.beginPath(); ctx.ellipse(0, -2, w * 0.4, 6.5, 0, 0, TAU); ctx.clip(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-1, -6, w * 0.36, 4, 0, 0, TAU); ctx.fill(); ctx.restore();
+      ctx.beginPath(); ctx.ellipse(0, -2, w * 0.4, 6.5, 0, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(face * 2, -7, 3.6, 2.4, 0, 0, TAU); fs('#d8324a');
+      break;
+    case 'spintop': {
+      const fr = Math.floor(t * ANIM_FPS);
+      ctx.save(); ctx.translate(0, 1); ctx.rotate(Math.sin(fr * 0.8) * 0.12);
+      ctx.beginPath(); rr(ctx, -1.8, -20, 3.6, 7, 1.2); fs('#f1f3f6');
+      ctx.beginPath(); ctx.moveTo(-7, -14); ctx.lineTo(7, -14); ctx.lineTo(7, -3); ctx.lineTo(0, 3); ctx.lineTo(-7, -3); ctx.closePath(); fs('#4a82ee');
+      hebLetter(ctx, Math.floor(fr / 6) % 4, 0, -8.5, 7, '#ffffff', 1.6);
+      ctx.restore(); break;
+    }
+  }
+}
+// ---------- winter icons (-1..1 box)
+function drawWinterGlyph(c, id, sh) {
+  const SH = 'rgba(12,16,26,0.28)', P = () => c.beginPath();
+  const F = (col) => { c.fillStyle = sh ? SH : col; c.fill(); };
+  const S = (col, lw) => { c.strokeStyle = sh ? SH : col; c.lineWidth = lw; c.stroke(); };
+  const W2 = '#ffffff', Y = '#ffd36b', O = '#ff9f4a';
+  switch (id) {
+    case 'snowball':
+      P(); c.arc(0, 0.05, 0.72, 0, TAU); F(W2);
+      if (!sh) { P(); c.arc(0.18, 0.25, 0.5, 0, TAU); F('#d6e9f7'); P(); c.arc(0.05, 0.12, 0.5, 0, TAU); F(W2); P(); c.arc(-0.28, -0.22, 0.12, 0, TAU); F('#ffffff'); }
+      P(); c.moveTo(0.62, -0.78); c.lineTo(0.62, -0.46); c.moveTo(0.46, -0.62); c.lineTo(0.78, -0.62); S(W2, 0.12);
+      break;
+    case 'dreidel':
+      P(); c.moveTo(-0.08, -0.95); c.lineTo(0.08, -0.95); c.lineTo(0.08, -0.6); c.lineTo(-0.08, -0.6); c.closePath(); F('#e8ecf2');
+      P(); c.moveTo(-0.55, -0.6); c.lineTo(0.55, -0.6); c.lineTo(0.55, 0.25); c.lineTo(0, 0.92); c.lineTo(-0.55, 0.25); c.closePath(); F(Y);
+      if (!sh) { P(); c.moveTo(0.18, -0.6); c.lineTo(0.55, -0.6); c.lineTo(0.55, 0.25); c.lineTo(0.18, 0.62); c.closePath(); F('#e8a93a'); hebLetter(c, 3, -0.12, -0.18, 0.7, '#7a4d2b', 0.12); }
+      break;
+    case 'bells':
+      for (const [bx, rot] of [[-0.32, -0.32], [0.32, 0.32]]) {
+        c.save(); c.translate(bx, 0.1); c.rotate(rot);
+        P(); c.moveTo(-0.4, 0.38); c.quadraticCurveTo(-0.36, -0.5, 0, -0.54); c.quadraticCurveTo(0.36, -0.5, 0.4, 0.38); c.closePath(); F('#f1f4f8');
+        if (!sh) { P(); c.moveTo(-0.36, 0.2); c.lineTo(0.36, 0.2); S('#c3cad6', 0.08); }
+        P(); c.arc(0, 0.47, 0.12, 0, TAU); F(sh ? SH : '#8a93a3');
+        c.restore();
+      }
+      P(); c.ellipse(-0.2, -0.62, 0.2, 0.12, -0.5, 0, TAU); c.ellipse(0.2, -0.62, 0.2, 0.12, 0.5, 0, TAU); F('#e04848');
+      break;
+    case 'lamp':
+      P(); c.ellipse(-0.05, 0.42, 0.72, 0.3, 0, 0, TAU); F('#c98a4b');
+      P(); c.moveTo(0.4, 0.3); c.lineTo(0.88, 0.12); c.lineTo(0.62, 0.48); c.closePath(); F('#c98a4b');
+      P(); c.arc(-0.78, 0.3, 0.17, Math.PI * 0.5, Math.PI * 1.6); S(sh ? SH : '#c98a4b', 0.13);
+      if (!sh) { P(); c.ellipse(-0.1, 0.3, 0.3, 0.09, 0, 0, TAU); F('#8a5a2e'); }
+      P(); c.moveTo(0.78, -0.62); c.quadraticCurveTo(1.0, -0.1, 0.78, 0.06); c.quadraticCurveTo(0.56, -0.1, 0.78, -0.62); F(O);
+      if (!sh) { P(); c.moveTo(0.78, -0.3); c.quadraticCurveTo(0.88, -0.05, 0.78, 0.02); c.quadraticCurveTo(0.68, -0.05, 0.78, -0.3); F(Y); }
+      break;
+    case 'm_winter':
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * TAU - Math.PI / 2, cx = Math.cos(a), sy = Math.sin(a);
+        P(); c.moveTo(0, 0); c.lineTo(cx * 0.85, sy * 0.85); c.moveTo(cx * 0.5 + Math.cos(a + 0.7) * 0.25, sy * 0.5 + Math.sin(a + 0.7) * 0.25); c.lineTo(cx * 0.5, sy * 0.5); c.lineTo(cx * 0.5 + Math.cos(a - 0.7) * 0.25, sy * 0.5 + Math.sin(a - 0.7) * 0.25); S(W2, 0.15);
+      }
+      break;
+  }
+}
+// ---------- the "what's new" card on the title screen and the winter page of How to play
+function drawUpdateCard(ctx, x, y) {
+  const wd = 344, ht = 176, t = App.t;
+  card(ctx, x, y, wd, ht);
+  ctx.save(); rr(ctx, x, y, wd, 46, 12); ctx.clip(); ctx.fillStyle = '#2f4aa0'; ctx.fillRect(x, y, wd, 46); ctx.restore();
+  ctx.beginPath(); ctx.moveTo(x, y + 46); ctx.lineTo(x + wd, y + 46); ctx.lineWidth = 2.6; ctx.strokeStyle = OUT; ctx.stroke();
+  rr(ctx, x, y, wd, ht, 12); ctx.lineWidth = 2.6; ctx.stroke();
+  drawIcon(ctx, 'm_winter', x + 26, y + 23, 30, { bare: true });
+  txt(ctx, 'WINTER LIGHTS', x + 48, y + 18, 15, '#ffffff', 'left', { ls: 1.5 });
+  txt(ctx, 'Holiday update · out now', x + 48, y + 35, 11, 'rgba(255,255,255,0.75)', 'left', { w: 500 });
+  newBadge(ctx, x + wd - 50, y + 15);
+  NEW_IDS.forEach((id, i) => drawIcon(ctx, id, x + 30 + i * 40, y + 76, 32));
+  txt(ctx, 'New abilities', x + 194, y + 70, 13, UIC.ink, 'left');
+  txt(ctx, 'to pick in the lobby', x + 194, y + 87, 11.5, UIC.sub, 'left', { w: 500 });
+  const lines = ['3 winter stages with ice and jelly donuts', 'Presents drop in mid-round', '6 winter accessories to unlock'];
+  lines.forEach((s, i) => { ctx.fillStyle = BULBS[i]; ctx.beginPath(); ctx.arc(x + 22, y + 116 + i * 20, 4, 0, TAU); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke(); txt(ctx, s, x + 34, y + 116 + i * 20, 12.5, UIC.sub, 'left', { w: 500 }); });
+  UI.area('upd', x, y, wd, ht, () => { App.howPage = 3; App.go('how'); });
+  void t;
+}
+function drawWinterHow(ctx) {
+  NEW_IDS.forEach((id, i) => {
+    const x = 40 + i * 304, y = 88, k = KINDS[AB[id].kind];
+    card(ctx, x, y, 292, 128, { blur: 14, dy: 3 });
+    drawIcon(ctx, id, x + 42, y + 44, 50);
+    txt(ctx, AB[id].name, x + 80, y + 30, 16, UIC.ink, 'left');
+    txt(ctx, k.label.toUpperCase(), x + 80, y + 50, 9.5, k.c, 'left', { ls: 1 });
+    setFont(ctx, 12.5, 500); wrap(ctx, AB[id].desc, 256).slice(0, 3).forEach((s, q) => txt(ctx, s, x + 20, y + 80 + q * 16, 12, UIC.sub, 'left', { w: 500 }));
+  });
+  const feats = [
+    ['Ice', 'Icy platforms are slippery: you get going slowly and keep sliding when you stop.', 'ice'],
+    ['Jelly donuts', 'Land on a jelly donut to bounce up high, to reach the top or get out of trouble.', 'donut'],
+    ['Presents', 'Presents float down mid-round. Grab one for a shield, a full recharge or a burst of frost.', 'gift'],
+    ['Frozen', 'A frozen player cannot move or act and slides on any floor. Mash buttons to break out sooner.', 'frozen'],
+    ['Winter stages', 'Rooftops, Candle Night and Frozen Pond. Choose Winter mix in the lobby to play only these.', 'stage'],
+    ['Winter accessories', 'Six new accessories in the Collection, from a Santa Hat to a Jelly Donut.', 'hat'],
+  ];
+  feats.forEach((f, i) => {
+    const x = 40 + (i % 3) * 404, y = 232 + Math.floor(i / 3) * 172;
+    card(ctx, x, y, 392, 160, { blur: 14, dy: 3 });
+    rr(ctx, x + 14, y + 14, 120, 132, 10); ctx.fillStyle = '#e8f1fa'; ctx.fill();
+    const cx = x + 74, cy = y + 110;
+    ctx.save();
+    switch (f[2]) {
+      case 'ice': { ctx.translate(cx - 44, cy - 6); drawWinterPlat(ctx, { w: 88, h: 22, ice: true, seed: 5 }, ARENAS[WINTER_ARENAS[2]]); ctx.restore(); ctx.save(); drawJelly(ctx, { x: cx + 6, y: cy - 6, col: COLORS[0], scale: 1.4, t: App.t, look: { x: 1, y: 0 }, vx: 300, rot: 0.15, still: true, shadow: false }); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; for (const yy of [-30, -18]) { ctx.beginPath(); ctx.moveTo(cx - 40, cy + yy); ctx.lineTo(cx - 22, cy + yy); ctx.stroke(); } break; }
+      case 'donut': drawDonut(ctx, cx, cy + 8, 1.5, Math.floor(App.t * 2) % 3 === 0 ? 0.8 : 0); drawJelly(ctx, { x: cx, y: cy - 30 - Math.abs(Math.sin(App.t * 3)) * 22, col: COLORS[2], scale: 1.15, t: App.t, look: { x: 0.3, y: -0.5 }, loco: [0.84, 1.2, 0, 0], shadow: false }); break;
+      case 'gift': drawGiftBox(ctx, cx, cy - 22, 2.2, GIFT_COLS[1], App.t); break;
+      case 'frozen': { const fj = { size: 1.4, hw: 14 * 1.4, hh: 13 * 1.4, frozen: 1 }; drawJelly(ctx, { x: cx, y: cy - 8, col: COLORS[5], scale: 1.4, t: App.t, mood: 'ooh', look: { x: 0, y: 0 }, still: true, shadow: false }); drawIceBlock(ctx, fj, cx, cy - 8 - fj.hh, App.t); break; }
+      case 'stage': drawIcon(ctx, 'm_winter', cx, cy - 46, 74, { tile: '#4a6fd0' }); break;
+      case 'hat': drawJelly(ctx, { x: cx, y: cy + 4, col: COLORS[0], hat: 'santa', scale: 1.9, t: App.t, look: { x: 0.4, y: 0 }, still: true, shadow: false }); break;
+    }
+    ctx.restore();
+    txt(ctx, f[0], x + 150, y + 34, 16, UIC.ink, 'left');
+    setFont(ctx, 12.5, 500); wrap(ctx, f[1], 222).slice(0, 5).forEach((s, q) => txt(ctx, s, x + 150, y + 60 + q * 18, 12.5, UIC.sub, 'left', { w: 500 }));
+  });
 }
 
 // ---------------------------------------------------------------- ui.js (menus, lobby, rounds, swap phase, results, gauntlet)
@@ -3972,8 +4754,10 @@ const App = {
     if (screen === 'title') { Music.play('menu'); if (!this.attract) this.newAttract(); }
   },
   newAttract() {
-    const parts = [0, 1, 2, 3].map((i) => mkPart(i, { color: [5, 0, 3, 7][i], hat: pick(['band', 'beanie', 'leaf', 'none', 'cap']), abil: randomLoadout() }, rand() < 0.5 ? 1 : 2, null));
-    this.attract = new World(randi(0, ARENAS.length - 1), parts, { quiet: true, intro: 0.3, suddenT: 30 });
+    const hats = HOLIDAY ? ['santa', 'earmuffs', 'elf', 'antlers', 'band', 'beanie'] : ['band', 'beanie', 'leaf', 'none', 'cap'];
+    const parts = [0, 1, 2, 3].map((i) => mkPart(i, { color: [5, 0, 3, 7][i], hat: pick(hats), abil: randomLoadout() }, rand() < 0.5 ? 1 : 2, null));
+    const ai = HOLIDAY && Math.random() < 0.6 ? pick(WINTER_ARENAS) : randi(0, ARENAS.length - 1);
+    this.attract = new World(ai, parts, { quiet: true, intro: 0.3, suddenT: 30 });
     this.attract.jellies.forEach((j) => { j.bot = new Bot(j, j.part.cpu); });
     this.attractT = 0;
   },
@@ -4117,7 +4901,7 @@ function barItems(L) {
   return [
     { label: 'Add CPU', act: () => { addCpu(); } },
     { label: 'First to', value: String(s.rounds), cycle: (d) => { const o = [2, 3, 5, 7]; s.rounds = o[(o.indexOf(s.rounds) + d + 4) % 4]; Save.persist(); }, act() { this.cycle(1); Sound.play('tick'); } },
-    { label: 'Arena', value: s.arena < 0 ? 'Mixed' : ARENAS[s.arena].name, cycle: (d) => { s.arena = ((s.arena + 1 + d + ARENAS.length + 1) % (ARENAS.length + 1)) - 1; Save.persist(); }, act() { this.cycle(1); Sound.play('tick'); } },
+    { label: 'Arena', value: s.arena === -2 ? 'Winter mix' : s.arena < 0 ? 'Mixed' : ARENAS[s.arena].name, cycle: (d) => { const n = ARENAS.length + 2; s.arena = ((s.arena + 2 + d + n) % n) - 2; Save.persist(); }, act() { this.cycle(1); Sound.play('tick'); } },
     { label: 'Teams', value: TEAM_LABELS[s.teams], cycle: (d) => { s.teams = (s.teams + d + 4) % 4; Save.persist(); }, act() { this.cycle(1); Sound.play('tick'); } },
     { label: 'Start match', big: true, act: (e) => lobbyStart(L, !!e) },
   ];
@@ -4128,7 +4912,7 @@ function updatePicker(L) {
   const m = d ? { u: d.nav.u, d: d.nav.d, l: d.nav.l, r: d.nav.r, ok: d.okP || (d.kind === 'pad' && d.jumpP), back: d.backP } : Input.menu();
   const N = AB_ORDER.length;
   if (m.l) P.focus = (P.focus + N - 1) % N; if (m.r) P.focus = (P.focus + 1) % N;
-  if (m.u) P.focus = (P.focus + N - 6) % N; if (m.d) P.focus = (P.focus + 6) % N;
+  if (m.u) P.focus = (P.focus + N - 7) % N; if (m.d) P.focus = (P.focus + 7) % N;
   if (m.l || m.r || m.u || m.d) Sound.play('blip');
   if (m.ok) pickAbility(L, AB_ORDER[P.focus]);
   if (m.back || Input.hit('Escape')) { L.picker = null; Sound.play('back'); }
@@ -4248,15 +5032,16 @@ function drawPicker(ctx, L) {
   cross(ctx, 1104, 70, 7, UIC.sub, 2.2); UI.area('pkx', 1080, 46, 48, 48, () => { L.picker = null; });
   const teamsOn = Save.data.settings.teams > 0;
   AB_ORDER.forEach((id, i) => {
-    const cx = 172 + (i % 6) * 158, cy = 120 + Math.floor(i / 6) * 98, foc = P.focus === i, owned = c.cfg.abil.includes(id), k = KINDS[AB[id].kind];
+    const cx = 164 + (i % 7) * 136, cy = 120 + Math.floor(i / 7) * 98, foc = P.focus === i, owned = c.cfg.abil.includes(id), k = KINDS[AB[id].kind];
     const off = id === 'revive' && !teamsOn;
-    rr(ctx, cx, cy, 148, 88, 10); ctx.fillStyle = foc ? '#ffffff' : UIC.surf2; ctx.fill();
+    rr(ctx, cx, cy, 128, 88, 10); ctx.fillStyle = foc ? '#ffffff' : UIC.surf2; ctx.fill();
     if (foc) { ctx.lineWidth = 2; ctx.strokeStyle = k.c; ctx.stroke(); }
-    drawIcon(ctx, id, cx + 74, cy + 30, 36, { dim: off });
-    txt(ctx, AB[id].name, cx + 74, cy + 62, fitText(ctx, AB[id].name, 136, 13.5), off ? UIC.faint : UIC.ink, 'center');
-    txt(ctx, off ? 'TEAMS ONLY' : k.label.toUpperCase(), cx + 74, cy + 78, 9, off ? UIC.faint : k.c, 'center', { ls: 1 });
-    if (owned) { ctx.fillStyle = UIC.ok; ctx.beginPath(); ctx.arc(cx + 132, cy + 15, 8, 0, TAU); ctx.fill(); check(ctx, cx + 132, cy + 15, 3.8, '#ffffff', 2); }
-    UI.area('pk' + i, cx, cy, 148, 88, () => pickAbility(L, id));
+    drawIcon(ctx, id, cx + 64, cy + 30, 36, { dim: off });
+    txt(ctx, AB[id].name, cx + 64, cy + 62, fitText(ctx, AB[id].name, 118, 13.5), off ? UIC.faint : UIC.ink, 'center');
+    txt(ctx, off ? 'TEAMS ONLY' : k.label.toUpperCase(), cx + 64, cy + 78, 9, off ? UIC.faint : k.c, 'center', { ls: 1 });
+    if (AB[id].isNew) newBadge(ctx, cx + 8, cy + 8);
+    if (owned) { ctx.fillStyle = UIC.ok; ctx.beginPath(); ctx.arc(cx + 113, cy + 15, 8, 0, TAU); ctx.fill(); check(ctx, cx + 113, cy + 15, 3.8, '#ffffff', 2); }
+    UI.area('pk' + i, cx, cy, 128, 88, () => pickAbility(L, id));
     if (UI.hover === 'pk' + i) P.focus = i;
   });
   setFont(ctx, 14, 500);
@@ -4289,15 +5074,15 @@ function startMatch(parts, opts) {
   };
   App.paused = false; TouchPad.reset();
   App.go('game');
-  Music.play('battle');
   newRound();
 }
 function newRound() {
   const M = App.match;
   M.round++;
   let a = M.arenaSel;
-  if (a < 0) { do { a = randi(0, ARENAS.length - 1); } while (a === M.lastArena && ARENAS.length > 1); }
+  if (a < 0) { const pool = a === -2 ? WINTER_ARENAS : ARENAS.map((_, i) => i); do { a = pick(pool); } while (a === M.lastArena && pool.length > 1); }
   M.lastArena = a;
+  Music.play(ARENAS[a].winter ? 'winter' : 'battle');
   M.world = new World(a, M.parts, { round: M.round, teams: M.teams });
   M.world.jellies.forEach((j) => { if (j.part.cpu >= 0) j.bot = new Bot(j, j.part.cpu); });
   M.phase = 'round'; M.t = 0; M.acc = 0; M.swap = null; M.sudden = 0; M.feed = [];
@@ -4351,6 +5136,9 @@ function updateGame(dt) {
         M.feed.unshift({ by: e.by ? e.by.part : null, victim: e.victim.part, cause: e.cause, t: 0 });
         if (M.feed.length > 4) M.feed.length = 4;
       } else if (e.type === 'sudden') M.sudden = 2.6;
+      else if (e.type === 'gift') { if (e.j.part.cpu < 0) Save.data.stats.gifts++; }
+      else if (e.type === 'freeze') { if (e.by && e.by.part.cpu < 0 && e.by.part !== e.victim.part) Save.data.stats.freezes++; }
+      else if (e.type === 'bounce') { if (e.j.part.cpu < 0) Save.data.stats.bounces++; }
     }
     w.events.length = 0;
     M.sudden -= dt;
@@ -4360,6 +5148,7 @@ function updateGame(dt) {
       if (win) { for (const p of M.parts) if (p === win || (M.teams && p.team === win.team)) p.score++; Sound.play('roundWin'); } else Sound.play('back');
       M.roundWinner = win;
       Save.data.stats.rounds++;
+      if (win && win.cpu < 0 && w.A.winter) Save.data.stats.winterWins++;
       checkUnlocks();
     }
   } else if (M.phase === 'roundEnd') {
@@ -4556,7 +5345,7 @@ function gauntletStage(G, i) {
   const me = mkPart(0, prev ? { color: prev.color, hat: prev.hat, abil: prev.abil } : G.cfg, -1, G.dev); me.tag = 'YOU';
   const parts = [me];
   const cols = shuffle([0, 1, 2, 3, 4, 5, 6, 7].filter((c) => c !== me.color));
-  for (let k = 0; k < n; k++) { const p = mkPart(k + 1, { color: cols[k], hat: pick(['none', 'band', 'beanie', 'leaf', lv === 2 ? 'horns' : 'cap']), abil: randomLoadout() }, lv, null); p.tag = 'CPU'; parts.push(p); }
+  for (let k = 0; k < n; k++) { const p = mkPart(k + 1, { color: cols[k], hat: pick(['none', 'band', 'beanie', 'leaf', lv === 2 ? 'horns' : 'cap'].concat(HOLIDAY ? ['santa', 'earmuffs', 'elf'] : [])), abil: randomLoadout() }, lv, null); p.tag = 'CPU'; parts.push(p); }
   startMatch(parts, { mode: 'gauntlet', rounds: 2, arena: -1, gauntlet: G });
 }
 
@@ -4651,6 +5440,7 @@ function drawMenuBg(ctx) {
   const g = ctx.createLinearGradient(0, 0, 0, Gfx.ch); g.addColorStop(0, 'rgba(244,246,250,0.9)'); g.addColorStop(1, 'rgba(236,239,245,0.84)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, Gfx.cw, Gfx.ch);
   Gfx.world(ctx);
+  if (HOLIDAY) drawSnowfall(ctx, App.t, 36, 0.9);
 }
 function stepAttract(dt) {
   if (!App.attract) App.newAttract();
@@ -4664,9 +5454,9 @@ function titleItems() {
     ['Versus', () => openLobby('versus', App.menuDev || defaultDev()), '1–4 players or 2v2 teams, with friends or CPUs', 'm_versus', '#3d7bf0'],
     ['Gauntlet', () => openLobby('gauntlet', App.menuDev || defaultDev()), 'Solo: eight stages against the CPU', 'm_gauntlet', '#f5914a'],
     ['Play online', () => Net.openOnline(), 'Play with friends on their own devices', 'm_online', '#2fb36e'],
-    ['How to play', () => { App.howPage = 0; App.go('how'); }, 'Controls, aiming and all thirty abilities', 'm_how', '#31b3aa'],
+    ['How to play', () => { App.howPage = 0; App.go('how'); }, 'Controls, aiming and all thirty-four abilities', 'm_how', '#31b3aa'],
     ['Collection', () => App.go('wardrobe'), 'Accessories to unlock and your records', 'm_coll', '#9b7bf0'],
-    ['Settings', () => App.go('settings'), 'Sound, music and screen shake', 'm_settings', '#8a93a3'],
+    ['Settings', () => App.go('settings'), 'Sound, music, screen shake and presents', 'm_settings', '#8a93a3'],
   ];
 }
 function updateTitle(dt) {
@@ -4692,25 +5482,39 @@ function drawTitle(ctx) {
   });
   if (desc) txt(ctx, desc, 72, 276 + items.length * 57 + 8, 13, UIC.sub, 'left', { w: 500 });
   txt(ctx, 'Keyboard · Gamepad · Touch', 72, H - 34, 12, UIC.faint, 'left', { w: 500, ls: 0.5 });
+  if (HOLIDAY) { drawSnowfall(ctx, t, 44, 0.9); drawUpdateCard(ctx, 896, 506); }
 }
 function drawLogo(ctx, x, y, s, t) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   [0, 2, 3, 5].forEach((ci, i) => {
     const hop = Math.max(0, Math.sin(t * 3 - i * 0.7)) * 6;
-    drawJelly(ctx, { x: 18 + i * 40, y: -46 - hop, col: COLORS[ci], scale: 1.05, t: t + i, look: { x: 0.5, y: 0 }, shadow: false, still: true, sx: 1 - hop * 0.008, sy: 1 + hop * 0.01, blink: Math.sin(t * 1.7 + i * 2) > 0.97 ? -1 : 1 });
+    drawJelly(ctx, { x: 18 + i * 40, y: -46 - hop, col: COLORS[ci], hat: HOLIDAY ? ['santa', 'earmuffs', 'spintop', 'antlers'][i] : 'none', scale: 1.05, t: t + i, look: { x: 0.5, y: 0 }, shadow: false, still: true, sx: 1 - hop * 0.008, sy: 1 + hop * 0.01, blink: Math.sin(t * 1.7 + i * 2) > 0.97 ? -1 : 1 });
   });
   txt(ctx, 'JELLY', 0, -6, 52, UIC.ink, 'left', { ls: 3, base: 'alphabetic' });
   txt(ctx, 'RUMBLE', 0, 46, 52, UIC.ink, 'left', { ls: 3, base: 'alphabetic' });
-  ctx.fillStyle = COLORS[0].c; ctx.fillRect(2, 62, 40, 4);
+  if (HOLIDAY) logoLights(ctx, t); else { ctx.fillStyle = COLORS[0].c; ctx.fillRect(2, 62, 40, 4); }
   ctx.restore();
+}
+// a string of lights under the logo
+function logoLights(ctx, t) {
+  const fr = Math.floor(t * ANIM_FPS), n = 11, x0 = 2, x1 = 232, y0 = 64;
+  ctx.beginPath(); ctx.moveTo(x0, y0);
+  for (let k = 0; k < n; k++) { const a = x0 + ((x1 - x0) * k) / n, b = x0 + ((x1 - x0) * (k + 1)) / n; ctx.quadraticCurveTo((a + b) / 2, y0 + 9, b, y0); }
+  ctx.lineWidth = 2; ctx.strokeStyle = '#2a2f45'; ctx.stroke();
+  for (let k = 0; k < n; k++) {
+    const x = x0 + ((x1 - x0) * (k + 0.5)) / n, y = y0 + 6, on = ((fr >> 2) + k) % 3 !== 0, c = BULBS[k % 4];
+    if (on) { ctx.fillStyle = rgba(c, 0.25); ctx.beginPath(); ctx.arc(x, y + 5, 9, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#5d6370'; ctx.fillRect(x - 2, y - 1, 4, 3);
+    ctx.beginPath(); ctx.ellipse(x, y + 5, 3.6, 5, 0, 0, TAU); ctx.fillStyle = on ? c : mix(c, '#1d2029', 0.45); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+  }
 }
 function updateSimple() {
   const m = Input.menu();
   if (m.back || Input.hit('Escape')) { App.go('title'); Sound.play('back'); return; }
   if (App.screen === 'how') {
-    if (m.l) { App.howPage = (App.howPage + 2) % 3; Sound.play('blip'); }
-    if (m.r) { App.howPage = (App.howPage + 1) % 3; Sound.play('blip'); }
-    if (m.ok) { if (App.howPage < 2) { App.howPage++; Sound.play('blip'); } else { Save.data.seen.how = true; Save.persist(); App.go('title'); Sound.play('ok'); } }
+    if (m.l) { App.howPage = (App.howPage + 3) % 4; Sound.play('blip'); }
+    if (m.r) { App.howPage = (App.howPage + 1) % 4; Sound.play('blip'); }
+    if (m.ok) { if (App.howPage < 3) { App.howPage++; Sound.play('blip'); } else { Save.data.seen.how = true; Save.persist(); App.go('title'); Sound.play('ok'); } }
     return;
   }
   UI.navMenu(m);
@@ -4718,10 +5522,10 @@ function updateSimple() {
 function drawHow(ctx) {
   drawMenuBg(ctx);
   backButton(ctx, () => App.go('title'));
-  screenTitle(ctx, 'How to play', App.howPage === 0 ? 'Rules and controls' : App.howPage === 1 ? 'Abilities: attack and movement' : 'Abilities: environment and special');
-  ['Controls', 'Abilities', 'More abilities'].forEach((s, i) => {
+  screenTitle(ctx, 'How to play', ['Rules and controls', 'Abilities: attack and movement', 'Abilities: environment and special', 'Winter Lights: new abilities and stages'][App.howPage]);
+  ['Controls', 'Abilities', 'More abilities', 'Winter Lights'].forEach((s, i) => {
     const on = App.howPage === i;
-    UI.btn(ctx, 'tab' + i, s, 700 + i * 180, 24, 170, 38, { focusable: false, kind: on ? 'primary' : 'ghost', size: 14, act: () => { App.howPage = i; } });
+    UI.btn(ctx, 'tab' + i, s, 520 + i * 180, 24, 170, 38, { focusable: false, kind: on ? 'primary' : 'ghost', size: 14, act: () => { App.howPage = i; } });
   });
   if (App.howPage === 0) {
     card(ctx, 40, 92, 1200, 170);
@@ -4752,8 +5556,9 @@ function drawHow(ctx) {
     });
     txt(ctx, 'Tap an ability to use it toward where you hold. Hold the button to aim with a preview, then let go. You can jump twice.', W / 2, 608, 14, UIC.sub, 'center', { w: 500 });
     UI.btn(ctx, 'hw1', 'See abilities', W / 2 - 110, 634, 220, 46, { kind: 'primary', size: 15, act: () => { App.howPage = 1; } });
-  } else {
-    AB_ORDER.slice(App.howPage === 1 ? 0 : 15, App.howPage === 1 ? 15 : 30).forEach((id, i) => {
+  } else if (App.howPage === 3) drawWinterHow(ctx);
+  else {
+    CLASSIC_IDS.slice(App.howPage === 1 ? 0 : 15, App.howPage === 1 ? 15 : 30).forEach((id, i) => {
       const x = 40 + (i % 3) * 404, y = 88 + Math.floor(i / 3) * 104;
       card(ctx, x, y, 392, 94, { blur: 14, dy: 3 });
       drawIcon(ctx, id, x + 44, y + 47, 54);
@@ -4763,7 +5568,10 @@ function drawHow(ctx) {
       setFont(ctx, 12.5, 500); wrap(ctx, AB[id].desc, 288).slice(0, 3).forEach((s, q) => txt(ctx, s, x + 86, y + 48 + q * 17, 12.5, UIC.sub, 'left', { w: 500 }));
     });
     if (App.howPage === 1) UI.btn(ctx, 'hw2', 'More abilities', W / 2 - 110, 634, 220, 46, { kind: 'primary', size: 15, act: () => { App.howPage = 2; } });
-    else UI.btn(ctx, 'hw2', 'Done', W / 2 - 100, 634, 200, 46, { kind: 'primary', size: 15, act: () => { Save.data.seen.how = true; Save.persist(); App.go('title'); } });
+    else UI.btn(ctx, 'hw2', 'Winter Lights', W / 2 - 110, 634, 220, 46, { kind: 'primary', size: 15, act: () => { App.howPage = 3; } });
+  }
+  if (App.howPage === 3) {
+    UI.btn(ctx, 'hw2', 'Done', W / 2 - 100, 634, 200, 46, { kind: 'primary', size: 15, act: () => { Save.data.seen.how = true; Save.persist(); App.go('title'); } });
   }
 }
 function drawSettings(ctx) {
@@ -4777,32 +5585,39 @@ function drawSettings(ctx) {
     ['Sound volume', String(Math.round(s.sfx * 10)), () => { s.sfx = step(s.sfx); Sound.applyVolumes(); Sound.play('blip'); }],
     ['Screen shake', s.shake ? 'On' : 'Off', () => { s.shake = !s.shake; }],
     ['Aim previews', s.guide ? 'On' : 'Off', () => { s.guide = !s.guide; }],
+    ['Presents', ['Off', 'Winter stages', 'All stages'][s.gifts], () => { s.gifts = (s.gifts + 1) % 3; }],
   ];
-  card(ctx, W / 2 - 280, 120, 560, 360);
-  items.forEach((it, i) => UI.btn(ctx, 'st' + i, it[0], W / 2 - 250, 148 + i * 78, 500, 56, { size: 16, align: 'left', value: it[1], chev: true, act: () => { it[2](); Save.persist(); } }));
-  UI.btn(ctx, 'st4', 'Done', W / 2 - 110, 516, 220, 50, { kind: 'primary', size: 16, act: () => App.go('title') });
+  card(ctx, W / 2 - 280, 112, 560, 396);
+  items.forEach((it, i) => UI.btn(ctx, 'st' + i, it[0], W / 2 - 250, 136 + i * 72, 500, 56, { size: 16, align: 'left', value: it[1], chev: true, act: () => { it[2](); Save.persist(); } }));
+  UI.btn(ctx, 'st9', 'Done', W / 2 - 110, 534, 220, 50, { kind: 'primary', size: 16, act: () => App.go('title') });
 }
 function drawWardrobe(ctx) {
   drawMenuBg(ctx);
   backButton(ctx, () => App.go('title'));
   screenTitle(ctx, 'Collection', 'Accessories unlock as you play');
-  HATS.forEach((h, i) => {
-    const x = 40 + (i % 5) * 242, y = 92 + Math.floor(i / 5) * 214, open = hatOpen(h.id);
-    card(ctx, x, y, 230, 200, { blur: 14, dy: 3 });
-    rr(ctx, x + 12, y + 12, 206, 110, 10); ctx.fillStyle = open ? rgba(COLORS[(i * 3) % 8].c, 0.1) : UIC.surf2; ctx.fill();
-    drawJelly(ctx, { x: x + 115, y: y + 106, col: open ? COLORS[(i * 3) % 8] : { c: '#cfd3db' }, hat: h.id, scale: 2.2, t: App.t + i, alpha: open ? 1 : 0.55, still: true, look: { x: 0.4, y: 0 } });
+  const winter = App.wardTab === 1;
+  ['Classic', 'Winter Lights'].forEach((s, i) => UI.btn(ctx, 'wt' + i, s, 880 + i * 184, 24, 176, 38, { kind: (App.wardTab || 0) === i ? 'primary' : 'ghost', size: 14, act: () => { App.wardTab = i; } }));
+  const list = HATS.filter((h) => !!h.winter === winter), cols = winter ? 3 : 5, cw = winter ? 394 : 230, wcol = [0, 3, 5, 2, 7, 4];
+  list.forEach((h, i) => {
+    const x = 40 + (i % cols) * (cw + 12), y = 92 + Math.floor(i / cols) * 214, open = hatOpen(h.id);
+    const col = COLORS[winter ? wcol[i % 6] : (i * 3) % 8];
+    card(ctx, x, y, cw, 200, { blur: 14, dy: 3 });
+    rr(ctx, x + 12, y + 12, cw - 24, 110, 10); ctx.fillStyle = open ? rgba(col.c, 0.1) : UIC.surf2; ctx.fill();
+    drawJelly(ctx, { x: x + cw / 2, y: y + 106, col: open ? col : { c: '#cfd3db' }, hat: h.id, scale: 2.2, t: App.t + i, alpha: open ? 1 : 0.55, still: true, look: { x: 0.4, y: 0 } });
+    if (h.winter) newBadge(ctx, x + 22, y + 22);
+    const note = open ? (h.test ? 'Unlocked' : h.winter ? 'A winter gift' : 'Available from the start') : h.how;
     txt(ctx, h.name, x + 18, y + 148, 16, open ? UIC.ink : UIC.faint, 'left');
-    txt(ctx, open ? (h.test ? 'Unlocked' : 'Available from the start') : h.how, x + 18, y + 172, fitText(ctx, open ? 'Available from the start' : h.how, 194, 12.5, { w: 500 }), open ? UIC.ok : UIC.sub, 'left', { w: 500 });
-    if (!open) { ctx.fillStyle = UIC.faint; rr(ctx, x + 196, y + 142, 14, 11, 2); ctx.fill(); ctx.strokeStyle = UIC.faint; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + 203, y + 142, 4.5, Math.PI, 0); ctx.stroke(); }
+    txt(ctx, note, x + 18, y + 172, fitText(ctx, note, cw - 36, 12.5, { w: 500 }), open ? UIC.ok : UIC.sub, 'left', { w: 500 });
+    if (!open) { const lx = x + cw - 34; ctx.fillStyle = UIC.faint; rr(ctx, lx, y + 142, 14, 11, 2); ctx.fill(); ctx.strokeStyle = UIC.faint; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx + 7, y + 142, 4.5, Math.PI, 0); ctx.stroke(); }
   });
   const st = Save.data.stats, g = Save.data.gauntlet;
   card(ctx, 40, 534, 1200, 150);
   const stats = [['Matches', st.matches], ['Wins', st.wins], ['Knockouts', st.kos], ['Gauntlet best', g.clears ? 'Cleared' : 'Stage ' + Math.max(1, Math.min(8, g.best + 1))]];
   stats.forEach((s, i) => { const x = 72 + i * 170; txt(ctx, String(s[1]), x, 584, 26, UIC.ink, 'left'); txt(ctx, s[0].toUpperCase(), x, 614, 10, UIC.faint, 'left', { ls: 1 }); });
   const learned = AB_IDS.filter((k) => (Save.data.koBy[k] || 0) > 0);
-  const killers = AB_ORDER.filter((k) => k !== 'random' && k !== 'revive');
+  const killers = AB_ORDER.filter((k) => !['random', 'revive', 'snowball', 'bells', 'lamp'].includes(k));
   txt(ctx, 'Knockouts by ability · ' + killers.filter((k) => learned.includes(k)).length + ' of ' + killers.length, 730, 560, 12, UIC.sub, 'left', { w: 500 });
-  killers.forEach((id, i) => drawIcon(ctx, id, 744 + (i % 14) * 34, 594 + Math.floor(i / 14) * 36, 28, { dim: !learned.includes(id) }));
+  killers.forEach((id, i) => drawIcon(ctx, id, 744 + (i % 15) * 32, 594 + Math.floor(i / 15) * 34, 26, { dim: !learned.includes(id) }));
 }
 function drawToasts(ctx) {
   for (const tt of App.toasts) {
