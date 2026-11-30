@@ -401,7 +401,7 @@ const SAVE_KEY = 'mochidash.v1';
 const TILE = 16, ROWS = 14, RING = 512; // world is ROWS tiles tall; columns live in a ring buffer
 const WORLD_H = ROWS * TILE;
 const PX_PER_M = 10; // 10 world pixels = 1 metre
-const GRAV = 980, JUMP_V = 330, AIR_V = 300, FALL_MAX = 430;
+const GRAV = 1250, JUMP_V = 372, AIR_V = 335, FALL_MAX = 470;
 const ZONE_M = 440; // metres of running before each boss
 
 // tile ids
@@ -469,20 +469,21 @@ const BOSSES = {
 
 // playable characters: each plays differently
 const CHARS = [
-  { id: 'mochi', name: 'Mochi', cost: 0, hp: 3, airJumps: 1, jumpMul: 1, shot: 'pea', dmg: 1, cd: 0.26, color: '#ff8fb1',
-    desc: 'Double jump. A steady little shooter.', perk: 'Double jump' },
-  { id: 'bolt', name: 'Bolt', cost: 60, hp: 3, airJumps: 0, dash: 1, jumpMul: 1, shot: 'burst', dmg: 1, cd: 0.4, shield: 1, color: '#5ff2ff',
-    desc: 'Jump again in the air to dash through anything. Starts with a shield.', perk: 'Air dash + shield' },
-  { id: 'fig', name: 'Fig', cost: 150, hp: 4, airJumps: 0, jumpMul: 1.55, stomp: 3, shot: 'lob', dmg: 2, cd: 0.42, color: '#7be05a',
-    desc: 'Huge jump, heavy stomps and bouncing bubbles. Four hearts.', perk: 'Mega jump' },
-  { id: 'ember', name: 'Ember', cost: 300, hp: 2, airJumps: 1, glide: 1, jumpMul: 1, shot: 'flame', dmg: 1, cd: 0.2, pierce: 1, magnet: 1, color: '#ff8a3a',
-    desc: 'Hold jump to glide. Fast piercing flames, but only two hearts.', perk: 'Glide + piercing' },
+  { id: 'mochi', name: 'Mochi', cost: 0, hp: 3, airJumps: 1, jumpMul: 1, shot: 'pea', dmg: 1, cd: 0.13, energy: 4, recharge: 0.5, color: '#ff8fb1',
+    desc: 'The all-rounder. Four shots of energy that come back quickly.', perk: 'Balanced' },
+  { id: 'bolt', name: 'Bolt', cost: 60, hp: 3, airJumps: 1, jumpMul: 0.9, shot: 'burst', dmg: 1, cd: 0.1, energy: 3, recharge: 0.36, pierce: 1, shield: 1, color: '#5ff2ff',
+    desc: 'Fast laser bolts that go through enemies. Lower jump, starts with a shield.', perk: 'Piercing lasers' },
+  { id: 'fig', name: 'Fig', cost: 150, hp: 3, airJumps: 1, jumpMul: 1.25, stomp: 3, shot: 'lob', dmg: 2, cd: 0.26, energy: 3, recharge: 0.85, color: '#7be05a',
+    desc: 'Big jumps, heavy stomps and slow bouncing bubbles that hit hard.', perk: 'Mega jump' },
+  { id: 'ember', name: 'Ember', cost: 300, hp: 2, airJumps: 1, jumpMul: 1, shot: 'flame', dmg: 1, cd: 0.09, energy: 6, recharge: 0.3, magnet: 1, color: '#ff8a3a',
+    desc: 'A short-range blast of flames and lots of energy, but only two hearts.', perk: 'Flame burst' },
 ];
 
 // upgrades: rarity 0 common, 1 rare, 2 epic. cost = stars to unlock it for future runs (0 = unlocked from the start)
 const UPGRADES = [
   { id: 'twin', name: 'Twin Shot', desc: '+1 shot each time you fire.', r: 1, max: 3, cost: 0 },
-  { id: 'rapid', name: 'Rapid Fire', desc: 'Fire 20% faster.', r: 0, max: 5, cost: 0 },
+  { id: 'rapid', name: 'Quick Charge', desc: 'Energy comes back 25% faster.', r: 0, max: 4, cost: 0 },
+  { id: 'battery', name: 'Spare Cells', desc: '+2 energy.', r: 1, max: 3, cost: 0 },
   { id: 'power', name: 'Power Pellets', desc: '+1 damage on every shot.', r: 1, max: 4, cost: 0 },
   { id: 'magnet', name: 'Coin Magnet', desc: 'Pull coins from further away.', r: 0, max: 3, cost: 0 },
   { id: 'maxhp', name: 'Big Heart', desc: '+1 heart, and heal it.', r: 1, max: 3, cost: 0 },
@@ -499,7 +500,7 @@ const UPGRADES = [
   { id: 'crit', name: 'Sharp Eye', desc: '15% chance to deal triple damage.', r: 1, max: 3, cost: 25 },
   { id: 'popcorn', name: 'Popcorn', desc: 'Shots burst on hit and splash nearby.', r: 2, max: 2, cost: 40 },
   { id: 'buddy', name: 'Buddy Bot', desc: 'A tiny drone flies with you and shoots.', r: 2, max: 2, cost: 45 },
-  { id: 'glider', name: 'Leaf Glider', desc: 'Hold jump while falling to glide.', r: 1, max: 1, cost: 20 },
+  { id: 'glider', name: 'Leaf Glider', desc: 'Hold jump while falling to drift down slowly.', r: 1, max: 1, cost: 0 },
   { id: 'ghost', name: 'Ghost Step', desc: 'Stay safe longer after a hit.', r: 0, max: 2, cost: 15 },
   { id: 'phoenix', name: 'Phoenix Feather', desc: 'Come back once with 2 hearts.', r: 2, max: 1, cost: 50 },
   { id: 'vamp', name: 'Hungry Heart', desc: 'Heal a heart every 30 defeated enemies.', r: 1, max: 2, cost: 30 },
@@ -507,10 +508,11 @@ const UPGRADES = [
   { id: 'piggy', name: 'Piggy Bank', desc: 'Earn 15% interest on your coins at each shop.', r: 1, max: 2, cost: 30 },
   { id: 'combo', name: 'Combo Star', desc: 'Kills in a row give bonus coins.', r: 1, max: 1, cost: 25 },
   { id: 'quake', name: 'Quake Landing', desc: 'Landing after a high fall shakes nearby enemies.', r: 1, max: 2, cost: 30 },
-  { id: 'charge', name: 'Charge Beam', desc: 'Hold fire, then let go to blast a beam.', r: 2, max: 1, cost: 45 },
-  { id: 'wind', name: 'Second Wind', desc: 'At one heart, fire twice as fast.', r: 0, max: 1, cost: 20 },
+  { id: 'charge', name: 'Charge Beam', desc: 'With full energy, hold fire then let go to blast a beam.', r: 2, max: 1, cost: 45 },
+  { id: 'wind', name: 'Second Wind', desc: 'At one heart, energy comes back twice as fast.', r: 0, max: 1, cost: 20 },
   { id: 'insure', name: 'Coin Armor', desc: 'With 30+ coins, a hit costs 20 coins instead of a heart.', r: 2, max: 1, cost: 40 },
-  { id: 'starman', name: 'Star Bits', desc: 'Stars from pickups last twice as long.', r: 0, max: 1, cost: 15 },
+  { id: 'starman', name: 'Lucky Star', desc: 'Star Power needs 3 fewer stars.', r: 1, max: 1, cost: 0 },
+  { id: 'longrush', name: 'Comet Tail', desc: 'Star Power lasts 50% longer.', r: 0, max: 2, cost: 15 },
 ];
 const UPG = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
 const RARITY = [{ name: 'COMMON', col: '#c9d4e0', price: 22 }, { name: 'RARE', col: '#5fb8ff', price: 36 }, { name: 'EPIC', col: '#d17bff', price: 55 }];
@@ -766,6 +768,10 @@ const Music = {
   },
 };
 
+// hand-drawn Mochi frames (20x20). Letters map to MOCHI_PAL.
+const MOCHI_PAL = {"o": "#4a2a4e", "w": "#fffaf6", "s": "#f0d2de", "d": "#d6a8c0", "h": "#ffffff", "p": "#ff9cc0", "e": "#2b1d2f", "b": "#ff7aa8", "k": "#ffffff", "f": "#e8bed0"};
+const MOCHI_FR = {"run0": ["....................", "....................", ".........oo.........", ".....oo.owpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowwo........", "....osooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwewwewo...", ".owfwwwwwwwewwewo...", ".ooswwwwwwbweewbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....offosssoffo.....", ".....oo.....oo......", "...................."], "run0_b": ["....................", "....................", ".........oo.........", ".....oo.owpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowwo........", "....osooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwwwwwwo...", ".owfwwwwwwweeweeo...", ".ooswwwwwwbwwwwbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....offosssoffo.....", ".....oo.....oo......", "...................."], "run1": ["....................", "........oo..........", "....oo.owpo.........", "...ossoowpo.........", "...ossoowpo.........", "...ossoowpo.........", "...ossoowwo.........", "...ossooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwewwewo...", ".owfwwwwwwwewwewo...", ".ooswwwwwwbweewbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....oooffooffoo.....", ".......oo..oo.......", "....................", "...................."], "run1_b": ["....................", "........oo..........", "....oo.owpo.........", "...ossoowpo.........", "...ossoowpo.........", "...ossoowpo.........", "...ossoowwo.........", "...ossooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwwwwwwo...", ".owfwwwwwwweeweeo...", ".ooswwwwwwbwwwwbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....oooffooffoo.....", ".......oo..oo.......", "....................", "...................."], "run2": ["....................", "....................", ".........oo.........", ".....oo.owpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowwo........", "....osooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwewwewo...", ".owfwwwwwwwewwewo...", ".ooswwwwwwbweewbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....ooffosoffoo.....", "......oo...oo.......", "...................."], "run2_b": ["....................", "....................", ".........oo.........", ".....oo.owpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowwo........", "....osooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwwwwwwo...", ".owfwwwwwwweeweeo...", ".ooswwwwwwbwwwwbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....ooffosoffoo.....", "......oo...oo.......", "...................."], "run3": ["....................", "........oo..........", "....oo.owpo.........", "...ossoowpo.........", "...ossoowpo.........", "...ossoowpo.........", "...ossoowwo.........", "...ossooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwewwewo...", ".owfwwwwwwwewwewo...", ".ooswwwwwwbweewbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....oooffooffoo.....", ".......oo..oo.......", "....................", "...................."], "run3_b": ["....................", "........oo..........", "....oo.owpo.........", "...ossoowpo.........", "...ossoowpo.........", "...ossoowpo.........", "...ossoowwo.........", "...ossooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwwwwwwo...", ".owfwwwwwwweeweeo...", ".ooswwwwwwbwwwwbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....oooffooffoo.....", ".......oo..oo.......", "....................", "...................."], "jump": ["..........oo........", "......oo.owpo.......", ".....ossoowpo.......", ".....ossoowpo.......", ".....ossoowpo.......", ".....ossoowwo.......", ".....oooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwewwewo...", ".owfwwwwwwwewwewo...", ".ooswwwwwwbweewbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....oooffossooo.....", ".......oo.offo......", "...........oo.......", "....................", "...................."], "jump_b": ["..........oo........", "......oo.owpo.......", ".....ossoowpo.......", ".....ossoowpo.......", ".....ossoowpo.......", ".....ossoowwo.......", ".....oooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwwwwwwo...", ".owfwwwwwwweeweeo...", ".ooswwwwwwbwwwwbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....oooffossooo.....", ".......oo.offo......", "...........oo.......", "....................", "...................."], "fall": ["....................", ".........oo.........", ".....oo.owpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowwo........", "....osooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwewwewo...", ".owfwwwwwwwewwewo...", ".ooswwwwwwbweewbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....ooffossoffo.....", "......oo....oo......", "....................", "...................."], "fall_b": ["....................", ".........oo.........", ".....oo.owpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowpo........", "....ossoowwo........", "....osooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwwwwwwo...", "..oohwwwwwwwwwwwo...", ".owfwwwwwwweeweeo...", ".ooswwwwwwbwwwwbo...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....ooffossoffo.....", "......oo....oo......", "....................", "...................."], "hurt": ["....................", "....................", "........oo..........", ".....ooowpo.........", "....ossowpo.........", "....ossowpo.........", "....ossowpo.........", "....ossowwo.........", "....osooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwewwweo...", "..oohwwwwwwwewewo...", ".owfwwwwwwwewwweo...", ".ooswwwwwwwwwwwso...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....offosssoffo.....", ".....oo.....oo......", "...................."], "hurt_b": ["....................", "....................", "........oo..........", ".....ooowpo.........", "....ossowpo.........", "....ossowpo.........", "....ossowpo.........", "....ossowwo.........", "....osooooooo.......", "....oowwwwwwwoo.....", "...owwwwwwwwwwwo....", "..owhhwwwwwewwweo...", "..oohwwwwwwwewewo...", ".owfwwwwwwwewwweo...", ".ooswwwwwwwwwwwso...", "..osswwwwwwwwwsso...", "...ossswwwwwssso....", "....offosssoffo.....", ".....oo.....oo......", "...................."], "land": ["....................", "....................", "....................", "....................", "....................", ".......oo...........", "....ooowpo..........", "...ossowpo..........", "...ossowpo..........", "...ossowpo..........", "...ossooooooo.......", "...ooowwwwwwwoo.....", "..oowhhwwwwwwwwoo...", ".owwhwwwwweeweewwo..", ".oswwwwwwwewwewwso..", ".osswwwwwbweewbsso..", "..osssswwwwwsssso...", "...ooooossssooooo...", "....................", "...................."], "land_b": ["....................", "....................", "....................", "....................", "....................", ".......oo...........", "....ooowpo..........", "...ossowpo..........", "...ossowpo..........", "...ossowpo..........", "...ossooooooo.......", "...ooowwwwwwwoo.....", "..oowhhwwwwwwwwoo...", ".owwhwwwwweeweewwo..", ".oswwwwwwweeweewso..", ".osswwwwwbwwwwbsso..", "..osssswwwwwsssso...", "...ooooossssooooo...", "....................", "...................."]};
+
 // ---------------------------------------------------------------- art.js (procedural pixel art: every sprite is drawn into a pixel grid, outlined, then baked to a canvas)
 const OL = '#2b1d2f';
 const _rgb = {};
@@ -975,7 +981,15 @@ function drawEmber(fr, k) {
   return p.outline('#3a0e0a');
 }
 function pad20(fn) { return (fr, k) => { const a = fn(fr, k), p = new Pix(20, 20); for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) { const c = a.d[y * a.w + x]; if (c) p.set(x + 1, y + 2, c); } return p; }; }
-const CHAR_DRAW = { mochi: drawMochi, bolt: pad20(drawBolt), fig: pad20(drawFig), ember: pad20(drawEmber) };
+function drawMochiPx(fr, k) {
+  const map = { run2: 'run3', run3: 'run2', run4: 'run1', run5: 'run3', dash: 'run1', glide: 'fall' };
+  const key = (map[fr] || fr) + (k === 1 && !['hurt', 'land'].includes(fr) ? '_b' : '');
+  const rows = MOCHI_FR[key] || MOCHI_FR.run0, p = new Pix(20, 20);
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') p.set(x, y, MOCHI_PAL[r[x]]); });
+  if (fr === 'glide') p.ell(10, 1.5, 6.5, 1.6, '#7ad35a', '#4aa83a');
+  return p;
+}
+const CHAR_DRAW = { mochi: drawMochiPx, bolt: pad20(drawBolt), fig: pad20(drawFig), ember: pad20(drawEmber) };
 
 // hats sit on top of a character, 12x8, drawn with the brim at the bottom row
 function drawHat(id) {
@@ -1088,6 +1102,9 @@ function drawItems() {
   bake('coin', eFrames((k) => { const p = new Pix(10, 11); const rx = [3.8, 3.2, 2, 0.9, 2, 3.2][k]; p.ell(5, 5.5, rx, 4.3, '#ffd23f', '#e09a1a', '#fff3b0'); if (rx > 2.5) { p.rect(5, 3, 1, 5, '#e8a222'); p.set(4, 3, '#fff3b0'); } if (k === 3) p.rect(5, 1, 1, 9, '#ffe680'); return p.outline('#6a3e08'); }, 6));
   bake('heart', [new Pix(11, 10).str(0, 0, ['.aa...aa..', 'abba.abba.', 'abbbabbbb.', 'abbbbbbbb.', '.abbbbbba.', '..abbbba..', '...abba...', '....aa....'], { a: '#ff4a6a', b: '#ff4a6a' }).set(2, 2, '#ffd0dc').set(3, 2, '#ffffff').outline('#3a0a18')]);
   bake('hp', [0, 1, 2].map((k) => { const p = new Pix(9, 8); const c = k === 0 ? '#ff4a6a' : k === 1 ? '#3a2a3e' : '#5fd3ff'; p.str(0, 0, ['.aa.aa.', 'aaaaaaa', 'aaaaaaa', '.aaaaa.', '..aaa..', '...a...'], { a: c }); if (k !== 1) p.set(1, 1, '#ffffff'); return p.outline('#1a0a14'); }));
+  bake('sbit', eFrames((k) => { const p = new Pix(9, 9); const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * TAU + k * 0.3, r = i % 2 ? 1.8 : 4.2; pts.push([4.5 + Math.cos(a) * r, 4.6 + Math.sin(a) * r]); } p.poly(pts, k % 2 ? '#fff3b0' : '#ffd23f'); p.set(3, 3, '#ffffff'); return p.outline('#8a5a0a'); }, 4));
+  bake('apple', [0, 1].map((k) => { const p = new Pix(12, 13); p.ell(6, 8, 5, 4.6, '#ff4a4a', '#c02a3a', '#ff9a9a'); p.ell(4, 7.5, 1.4, 1.8, '#ffb0b0'); p.line(6, 4, 7, 1, '#6a3a1a'); p.ell(9, 2.5, 2.4, 1.2, k ? '#7be05a' : '#5ed35a', '#3f9e5a'); return p.outline('#3a0a12'); }));
+  bake('mushroom', [0, 1].map((k) => { const p = new Pix(16, 16); const sq = k ? 3 : 0; p.rect(5, 9 + sq, 6, 7 - sq, '#fff0d8'); p.rect(5, 9 + sq, 1, 7 - sq, '#ffffff'); p.rect(10, 9 + sq, 1, 7 - sq, '#e8cfa8'); p.ell(8, 7 + sq, 7.5 + sq * 0.4, 4.6 - sq * 0.5, '#ff5ab0', '#c02a80', '#ff9ad8'); p.ell(4.5, 6 + sq, 1.4, 1.1, '#ffffff'); p.ell(10.5, 5 + sq, 1.6, 1.2, '#ffffff'); p.ell(8, 8.5 + sq, 1, 0.8, '#ffffff'); return p.outline('#3a0a2a'); }));
   bake('magnet', [new Pix(11, 11).rect(1, 1, 3, 7, '#ff4a4a').rect(7, 1, 3, 7, '#ff4a4a').rect(1, 6, 9, 3, '#ff4a4a').rect(1, 1, 3, 2, '#e8f3ff').rect(7, 1, 3, 2, '#e8f3ff').rect(4, 6, 3, 1, 0).outline(OL)]);
   bake('star', eFrames((k) => { const p = new Pix(13, 13); const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * TAU, r = i % 2 ? 2.6 : 6; pts.push([6.5 + Math.cos(a) * r, 6.8 + Math.sin(a) * r]); } p.poly(pts, k ? '#fff3b0' : '#ffd23f'); p.set(5, 6, OL); p.set(7, 6, OL); return p.outline('#5a3a0a'); }, 2));
   bake('crate', [new Pix(16, 16).rect(0, 0, 16, 16, '#c98a50').rect(0, 0, 16, 2, '#f2b26e').rect(0, 14, 16, 2, '#8a5530').rect(0, 0, 2, 16, '#a86a3a').rect(14, 0, 2, 16, '#8a5530').line(2, 2, 13, 13, '#8a5530').line(13, 2, 2, 13, '#8a5530').line(3, 2, 13, 12, '#f2b26e')]);
@@ -1223,8 +1240,9 @@ const Art = {
   hatImg(id, s) { const k = id + (s || 5); if (!this.hatUrl[k]) { const c = document.createElement('canvas'); c.width = 14; c.height = 11; c.getContext('2d').drawImage(this.hats[id], 1, 1); this.hatUrl[k] = this.scaled(c, s || 5).toDataURL(); } return this.hatUrl[k]; },
 };
 // where a hat sits on each character (top-left of the hat relative to the 18x18 sprite, x = centre)
-const HAT_OFF = { mochi: [9, 7], bolt: [10, 8], fig: [10, 7], ember: [10, 6] };
+const HAT_OFF = { mochi: [10, 8], bolt: [10, 8], fig: [10, 7], ember: [10, 6] };
 const HAT_BOB = { run1: -1, run2: -1, run4: -1, run5: -1, land: 2, jump: -1, dash: 1 };
+const HAT_BOB_M = { run1: -1, run2: -1, run4: -1, run5: -1, jump: -2, fall: -1, glide: -1, dash: -1, land: 2 };
 
 // ---------------------------------------------------------------- props.js (ground props per zone, portal, chest, fire vent)
 const Props = {
@@ -1461,7 +1479,7 @@ const CHUNKS = [
     '###..................###'] },
   { t: 1, id: 'qtower', r: [
     '......................',
-    '......................',
+    '...A..................',
     '..........?...........',
     '......................',
     '.......BBBBBBB........',
@@ -1497,7 +1515,7 @@ const CHUNKS = [
     '#####...#########.....######'] },
   { t: 3, id: 'cliffs', r: [
     '..........................',
-    '..........................',
+    '.........A................',
     '........ooo...............',
     '.......####...............',
     '..............ooo.........',
@@ -1571,7 +1589,7 @@ const CHUNKS = [
     '####......##########'] },
   { t: 1, id: 'tworoutes', r: [
     '........................',
-    '........................',
+    '............A...........',
     '.........oooooo.........',
     '........========........',
     '........................',
@@ -1628,7 +1646,7 @@ const CHUNKS = [
     '###..###..###..###..###'] },
   { t: 2, id: 'skyhop', r: [
     '........................',
-    '........................',
+    '...........A............',
     '..........ooo...........',
     '.........====...........',
     '........................',
@@ -1682,7 +1700,7 @@ const CHUNKS = [
     '#######...########'] },
   { t: 2, id: 'springpit', r: [
     '..........................',
-    '..........................',
+    '..........A...............',
     '........oooo..............',
     '......o......o............',
     '.....o........o...........',
@@ -1746,7 +1764,7 @@ const CHUNKS = [
     '..........^^^.........e...',
     '######...######...########'] },
   { t: 3, id: 'zigzag', r: [
-    '..........................',
+    '.....................A....',
     '....................ooo...',
     '.........ooo........===...',
     '.........===...ooo........',
@@ -1905,6 +1923,7 @@ const World = {
           case '~': this.set(cx, cy, T_CRUMBLE); break;
           case 'o': Game.spawn('coin', cx * TILE + 8, cy * TILE + 8); break;
           case 'T': Game.spawn('chest', cx * TILE, (cy + 1) * TILE, {}); break;
+          case 'A': Game.spawn('item', cx * TILE + 2, cy * TILE + 2, { item: 'heart', float: 1 }); break;
           case 'M': Game.spawn('mover', cx * TILE, cy * TILE, { amp: 10 + r.int(12), ph: r() * TAU, rate: 1.5 + r() * 0.8 }); break;
           case 'H': this.hazard(cx, cy, Z); break;
           case 'e': case 'f': case 's': case 'k': case 'h': case 'r': case 'd': this.enemy(ch, cx, cy, Z); break;
@@ -1976,7 +1995,7 @@ const DECO = {
 // ---------------------------------------------------------------- game.js (run state, player physics, shots, pickups, damage)
 let G = null;
 const Game = {
-  speedFor(stage, prog) { return Math.min(174, 94 + stage * 3.3 + prog * 3); },
+  speedFor(stage, prog) { const loop = Math.floor(stage / 24); return Math.min(174 + loop * 14, 94 + stage * 3.3 + prog * 3); },
   newRun(opts) {
     opts = opts || {};
     const ch = CHARS.find((c) => c.id === (opts.char || Save.data.char)) || CHARS[0];
@@ -1987,11 +2006,11 @@ const Game = {
       camX: 0, camY: 0, shake: 0, hitstop: 0, flash: 0,
       coins: 0, zone: opts.zone || 0, sub: opts.sub || 0, stageN: 0, distBase: 0, up: {}, boss: null, bossDone: false, banner: null, iris: null, chestNext: false,
       stats: { stomps: 0, kills: 0, coins: 0, bosses: 0, bought: 0, crates: 0, qblocks: 0, combo: 0, stars: 0, nohit: 0, zone: 0, dist: 0 },
-      zoneHit: false, combo: 0, comboT: 0, vampN: 0, rerolls: 0, magnetT: 0, missionsHit: [], offerRng: makeRng(seed ^ 0x5bd1e995),
+      zoneHit: false, combo: 0, comboT: 0, sbits: 0, vampN: 0, rerolls: 0, magnetT: 0, missionsHit: [], offerRng: makeRng(seed ^ 0x5bd1e995),
       dead: false, deathT: 0, phoenixUsed: false, card: 2.6,
     };
     G.p = {
-      x: 3 * TILE, y: 11 * TILE - 13, w: 10, h: 12, vx: 0, vy: 0, onGround: true, coyote: 0, jumpBuf: 0, airJumps: ch.airJumps, dashT: 0, dashUsed: false,
+      x: 3 * TILE, y: 11 * TILE - 13, w: 10, h: 12, vx: 0, vy: 0, onGround: true, coyote: 0, jumpBuf: 0, airJumps: ch.airJumps, dashT: 0, dashUsed: false, energy: ch.energy, ech: 0,
       hp: ch.hp, maxHp: ch.hp, inv: 0, shield: ch.shield || 0, star: 0, fireCD: 0, burst: 0, charge: 0, anim: 0, landT: 0, hurtT: 0, airKills: 0, fallFrom: 0, blocked: false, hoverT: 0.9,
     };
     World.reset(seed);
@@ -2004,7 +2023,7 @@ const Game = {
     const p = G.p;
     G.ents = []; G.shots = []; G.eshots = []; G.parts = []; G.floats = []; G.boss = null; G.bossDone = false;
     if (G.sub < 3) World.buildStage(G.zone, G.sub, G.stageN); else World.buildArena(G.zone);
-    p.x = 3 * TILE; p.y = 11 * TILE - p.h; p.vx = 0; p.vy = 0; p.onGround = true; p.airJumps = this.maxAir(); p.dashT = 0; p.hoverT = 0.9; p.fallFrom = p.y;
+    p.x = 3 * TILE; p.y = 11 * TILE - p.h; p.vx = 0; p.vy = 0; p.onGround = true; p.airJumps = this.maxAir(); p.dashT = 0; p.hoverT = 0.9; p.fallFrom = p.y; p.energy = this.emax();
     G.mode = 'play'; G.card = 2.4; G.zoneHit = false;
     Render.setZone(G.zone);
     G.camX = p.x - Render.W * Render.lead; G.camY = Render.camTarget(p);
@@ -2013,7 +2032,9 @@ const Game = {
   },
   zdef() { return ZONES[G.zone % ZONES.length]; },
   progress() { return World.len ? clamp(G.p.x / World.len, 0, 1) : G.bossDone ? 1 : 0; },
-  speed() { const s = this.speedFor(this.stageIndex(), this.progress()); return G.p.star > 0 ? s * 1.22 : s; },
+  speed() { const s = this.speedFor(this.stageIndex(), this.progress()); return G.p.star > 0 ? s + 55 : s; },
+  emax() { return G.char.energy + 2 * (G.up.battery || 0); },
+  starNeed() { return 10 - 3 * (G.up.starman || 0); },
   dist() { return Math.floor(G.distBase + G.p.x / PX_PER_M); },
 
   // ---------------- spawning
@@ -2022,7 +2043,7 @@ const Game = {
     const e = { kind, x, y, vx: 0, vy: 0, t: 0, alive: true, active: false, ...o };
     switch (kind) {
       case 'coin': e.w = 8; e.h = 8; e.x -= 4; e.y -= 4; break;
-      case 'enemy': { const d = ENEMIES[o.type]; Object.assign(e, { w: d.w, h: d.h, hp: Math.ceil(d.hp * (1 + 0.12 * Math.min(World.gen.zone, 5)) * (1 + 0.35 * Math.floor(World.gen.zone / ZONES.length))), def: d, baseY: y, cd: 0.8 + Math.random() * 1.2, st: 'idle', flash: 0, dir: -1 }); break; }
+      case 'enemy': { const d = ENEMIES[o.type]; Object.assign(e, { w: d.w, h: d.h, hp: Math.ceil(d.hp * (1 + 0.12 * Math.min(World.gen.zone, 5)) * (1 + 0.8 * Math.floor(World.gen.zone / ZONES.length))), def: d, baseY: y, cd: 0.8 + Math.random() * 1.2, st: 'idle', flash: 0, dir: -1 }); break; }
       case 'chest': Object.assign(e, { w: 16, h: 14, y: y - 14, open: false }); break;
       case 'vent': Object.assign(e, { w: 10, h: 4 }); break;
       case 'portal': Object.assign(e, { w: 30, h: 40 }); break;
@@ -2037,7 +2058,7 @@ const Game = {
     return e;
   },
   debris(cx, cy) { for (let i = 0; i < 6; i++) this.part(cx * TILE + Math.random() * 16, cy * TILE + Math.random() * 8, (Math.random() - 0.5) * 60, -Math.random() * 60, ZONES[World.zoneAt(cx) % ZONES.length].block, 0.8, 2, 500); },
-  part(x, y, vx, vy, col, life, sz, g) { if (G.parts.length > 400) return; G.parts.push({ x, y, vx, vy, col, life, max: life, sz: sz || 1, g: g === undefined ? 300 : g }); },
+  part(x, y, vx, vy, col, life, sz, g) { if (G.parts.length > 260) return; G.parts.push({ x, y, vx, vy, col, life, max: life, sz: sz || 1, g: g === undefined ? 300 : g }); },
   burst(x, y, n, cols, spd, g) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = (0.3 + Math.random() * 0.7) * (spd || 90); this.part(x, y, Math.cos(a) * s, Math.sin(a) * s - 20, cols[i % cols.length], 0.35 + Math.random() * 0.4, Math.random() < 0.3 ? 2 : 1, g); } },
   ring(x, y, col, r) { G.parts.push({ ring: 1, x, y, col, life: 0.3, max: 0.3, r: r || 12 }); },
   float(x, y, txt, col) { G.floats.push({ x, y, txt, col: col || '#ffffff', t: 0.9 }); },
@@ -2120,7 +2141,7 @@ const Game = {
       } else if (p.airJumps > 0) {
         p.vy = -this.jumpV(true); p.airJumps--; p.jumpBuf = 0; p.cut = false;
         Sfx.play('djump'); this.ring(p.x + p.w / 2, p.y + p.h, '#ffffff', 9);
-      } else if (ch.dash && !p.dashUsed) {
+      } else if (false) {
         p.dashT = 0.2; p.dashUsed = true; p.jumpBuf = 0; p.inv = Math.max(p.inv, 0.28);
         Sfx.play('dash'); this.ring(p.x, p.y + p.h / 2, '#5ff2ff', 10);
       }
@@ -2131,12 +2152,12 @@ const Game = {
     if (p.dashT > 0) { p.dashT -= dt; vx = v * 2.7; p.vy = Math.min(p.vy, 0) * 0.5; if (Math.random() < 0.7) this.part(p.x, p.y + 4 + Math.random() * 8, -30, 0, '#5ff2ff', 0.25, 1, 0); }
     else {
       p.vy += GRAV * dt;
-      const glide = (ch.glide || G.up.glider) && inp.jumpHeld && p.vy > 0 && !p.onGround;
+      const glide = G.up.glider && inp.jumpHeld && p.vy > 0 && !p.onGround && p.airJumps === 0;
       p.gliding = glide;
       if (glide) p.vy = Math.min(p.vy, 48);
       // firing in the air holds you up for a moment
       const firing = inp.fireHeld || (Save.data.settings.autofire && !G.attract);
-      if (!glide && firing && !p.onGround && p.vy > 40 && p.hoverT > 0 && G.mode === 'play') { p.vy = 40 + (0.9 - p.hoverT) * 30; p.hoverT -= dt; p.floating = true; } else p.floating = false;
+      p.floating = firing && !p.onGround && p.energy > 0 && p.airShotT > 0; p.airShotT = (p.airShotT || 0) - dt;
       p.vy = Math.min(p.vy, FALL_MAX);
     }
     // move
@@ -2209,7 +2230,8 @@ const Game = {
       for (let i = 0; i < 6; i++) this.part(p.x + 5, p.y + 4, (Math.random() - 0.5) * 120, -80 - Math.random() * 80, '#ffd23f', 0.7, 2, 400);
       return;
     }
-    p.hp--; G.shake = Math.max(G.shake, 4); G.flash = 0.12; G.hitstop = 0.06;
+    p.hp--; G.shake = Math.max(G.shake, 4); G.flash = 0.12; G.hitstop = 0.07;
+    if (G.sbits > 0) { this.float(p.x - 4, p.y - 16, '-' + G.sbits + ' STARS', '#ffd23f'); for (let i = 0; i < Math.min(G.sbits, 8); i++) this.part(p.x + 5, p.y + 4, (Math.random() - 0.5) * 160, -100 - Math.random() * 80, '#ffd23f', 0.8, 2, 400); G.sbits = 0; }
     Sfx.play('hurt'); vibrate(40);
     this.burst(p.x + 5, p.y + 6, 10, ['#ff4a6a', '#ffffff'], 90);
     if (p.hp <= 0) {
@@ -2227,16 +2249,23 @@ const Game = {
   },
 
   // ---------------- gun
-  fireCD() { let cd = G.char.cd * Math.pow(0.8, G.up.rapid || 0); if (G.up.wind && G.p.hp === 1) cd *= 0.5; return cd; },
+  fireCD() { return G.char.cd; },
+  rechargeT() { let r = G.char.recharge * Math.pow(0.75, G.up.rapid || 0); if (G.up.wind && G.p.hp === 1) r *= 0.5; return r; },
   updateGun(dt, inp) {
     const p = G.p;
     p.fireCD -= dt;
+    const em = this.emax();
+    if (p.energy < em) { p.ech += dt / this.rechargeT(); if (p.ech >= 1) { p.ech = 0; p.energy++; if (p.energy === em) p.fullFlash = 0.25; } } else p.ech = 0;
+    if (p.fullFlash > 0) p.fullFlash -= dt;
     const want = inp.fireHeld || (Save.data.settings.autofire && !G.attract) || (G.attract && Bot.fire);
     if (G.up.charge) {
-      if (inp.fireHeld) p.charge += dt; else { if (p.charge > 0.7) this.beam(); p.charge = 0; }
+      if (inp.fireHeld && p.energy >= em) p.charge += dt; else { if (p.charge > 0.7 && !inp.fireHeld) { this.beam(); p.energy = 0; } if (!inp.fireHeld) p.charge = 0; }
     }
-    if (p.burst > 0) { p.burstT -= dt; if (p.burstT <= 0) { p.burst--; p.burstT = 0.07; this.shoot(true); } }
-    if (want && p.fireCD <= 0 && G.mode === 'play') { p.fireCD = this.fireCD(); this.shoot(); if (G.char.shot === 'burst') { p.burst = 1; p.burstT = 0.07; } }
+    if (want && p.fireCD <= 0 && G.mode === 'play' && p.energy >= 1 && !(G.up.charge && p.charge > 0.25)) {
+      p.fireCD = this.fireCD(); p.energy--; p.ech = Math.min(p.ech, 0.2); this.shoot();
+      // attacking in the air stops the fall for a moment
+      if (!p.onGround) { p.vy = Math.min(p.vy, -28); p.airShotT = 0.12; }
+    } else if (want && p.energy < 1 && inp.firePressedNow) Sfx.play('empty');
     // buddy bots
     const nb = G.up.buddy || 0;
     while (G.buddies.length < nb) G.buddies.push({ x: p.x, y: p.y - 14, cd: 0.4 + G.buddies.length * 0.3 });
@@ -2250,7 +2279,7 @@ const Game = {
   enemyAhead(x, range) { for (const e of G.ents) if (e.kind === 'enemy' && e.alive && e.active && e.x > x && e.x < x + range) return true; return !!(G.boss && G.boss.alive); },
   shoot(follow) {
     const p = G.p, ch = G.char, up = G.up;
-    const n = follow ? 1 : 1 + (up.twin || 0);
+    const n = (follow ? 1 : 1 + (up.twin || 0)) + (ch.shot === 'flame' ? 2 : 0);
     const big = 1 + 0.5 * (up.chunky || 0);
     // gentle aim assist toward the nearest target in front
     let aim = 0;
@@ -2263,11 +2292,11 @@ const Game = {
       aim = clamp(aim, -0.4, 0.4);
     }
     for (let i = 0; i < n; i++) {
-      const spread = (n > 1 ? (i - (n - 1) / 2) * 0.16 : 0) + aim;
+      const spread = (n > 1 ? (i - (n - 1) / 2) * (ch.shot === 'flame' ? 0.2 : 0.16) : 0) + aim;
       const s = { x: p.x + p.w, y: p.y + 5, r: 2.5 * big, dmg: ch.dmg + (up.power || 0) + (up.chunky || 0), pierce: (ch.pierce || 0) + (up.needle || 0), bounce: up.rubber ? 2 : 0, home: up.seeker ? 1 : 0, life: 1.4, hit: [], spr: ch.shot === 'burst' ? 'burst' : ch.shot };
       let sp = 300;
-      if (ch.shot === 'burst') { sp = 390; s.r = 2 * big; }
-      if (ch.shot === 'flame') { sp = 320; s.r = 3 * big; s.wob = Math.random() * TAU; }
+      if (ch.shot === 'burst') { sp = 430; s.r = 2 * big; }
+      if (ch.shot === 'flame') { sp = this.speed() + 270; s.r = 3 * big; s.wob = Math.random() * TAU; s.life = 0.5; }
       if (ch.shot === 'lob') { sp = 230; s.r = 3.6 * big; s.g = 560; s.bounce = Math.max(s.bounce, 2); s.life = 2; }
       s.vx = Math.cos(spread) * sp; s.vy = Math.sin(spread) * sp + (ch.shot === 'lob' ? -170 : 0);
       if (ch.shot === 'pea' && p.vy !== 0 && !p.onGround) s.vy += 0;
@@ -2353,6 +2382,7 @@ const Game = {
     if (G.up.combo && G.combo >= 3) { n += Math.floor(G.combo / 2); this.float(cx - 8, cy - 14, G.combo + ' COMBO', '#ffd23f'); }
     if (how === 'stomp' && G.up.boots) n++;
     for (let i = 0; i < n; i++) this.dropCoin(cx, cy, true);
+    this.dropStar(cx, cy);
     if (!G.p.onGround) { G.p.airKills++; G.stats.combo = Math.max(G.stats.combo, G.p.airKills); }
     if (G.up.vamp) { G.vampN++; if (G.vampN >= 30 / G.up.vamp) { G.vampN = 0; this.heal(1); } }
     this.missionTick();
@@ -2377,9 +2407,26 @@ const Game = {
     } else if (e.kind === 'item') {
       e.alive = false;
       if (e.item === 'heart') { this.heal(1); }
-      if (e.item === 'star') { p.star = 6 * (G.up.starman ? 2 : 1); G.stats.stars++; Sfx.play('star'); this.float(p.x - 6, p.y - 12, 'STAR!', '#ffd23f'); this.missionTick(); }
+      if (e.item === 'star') { this.addStars(4); }
+      if (e.item === 'sbit') { this.addStars(1); }
       if (e.item === 'magnet') { G.magnetT = 9; Sfx.play('power'); this.float(p.x - 10, p.y - 12, 'MAGNET!', '#ff6a6a'); }
     }
+  },
+  dropStar(x, y) { const c = this.spawn('item', x - 5, y - 5, { item: 'sbit', vy: -150 - Math.random() * 60, vx: (Math.random() - 0.3) * 60 }); c.active = true; c.w = 9; c.h = 9; c.fly = 1; },
+  addStars(n) {
+    const p = G.p;
+    if (p.star > 0) { p.star = Math.min(p.star + n * 0.6, this.rushLen() + 3); Sfx.play('coin'); return; }
+    G.sbits += n; Sfx.play('sbit');
+    if (G.sbits >= this.starNeed()) this.starPower();
+  },
+  rushLen() { return 9 * (1 + 0.5 * (G.up.longrush || 0)); },
+  starPower() {
+    const p = G.p;
+    G.sbits = 0; p.star = this.rushLen(); p.airJumps = this.maxAir(); G.stats.stars++;
+    Sfx.play('star'); G.flash = 0; G.shake = Math.max(G.shake, 3);
+    this.float(p.x - 18, p.y - 14, 'STAR POWER!', '#ffd23f');
+    this.burst(p.x + 5, p.y + 6, 30, ['#ffd23f', '#ffffff', '#5ff2ff'], 150, 0);
+    this.missionTick();
   },
   magnetR() { return (G.magnetT > 0 ? 180 : 26 + 26 * (G.up.magnet || 0) + (G.char.magnet ? 22 : 0)); },
 
@@ -2495,6 +2542,7 @@ const Game = {
     if (id === 'maxhp') { p.maxHp++; p.hp++; }
     if (id === 'feather') p.airJumps++;
     if (id === 'bubble') p.shield++;
+    if (id === 'battery') p.energy += 2;
     if (id === 'heal') { G.up[id]--; this.heal(1); }
   },
   missionTick() { if (!G.attract && !G.god) Meta.check(); },
@@ -2547,9 +2595,17 @@ const Enemies = {
     if (d2 < 11 * 11 && !G.dead) Game.collect(e);
   },
   item(e, dt, p) {
+    if (e.item === 'sbit') {
+      e.t2 = (e.t2 || 0) + dt;
+      if (e.t2 < 0.35) { e.vy += 500 * dt; e.x += (e.vx || 0) * dt; e.y += e.vy * dt; }
+      else { const dx = p.x + 5 - (e.x + 4), dy = p.y + 6 - (e.y + 4), d = Math.hypot(dx, dy) || 1, sp = 240 + Game.speed() + e.t2 * 200; e.x += (dx / d) * sp * dt; e.y += (dy / d) * sp * dt; }
+      if (overlap(p, e, -3) && !G.dead) Game.collect(e);
+      return;
+    }
+    if (e.float) { if (overlap(p, e, -2) && !G.dead) Game.collect(e); return; }
     e.vy = Math.min(e.vy + 600 * dt, 300);
     if (Game.moveY(e, e.vy * dt) === 1) e.vy = 0;
-    if (e.item === 'star') e.x += 30 * dt;
+    if (e.item === 'star') e.x += 20 * dt;
     if (overlap(p, e, -2) && !G.dead) Game.collect(e);
   },
   drop(e, dt, p) {
@@ -2644,9 +2700,9 @@ const Enemies = {
 // ---------------------------------------------------------------- bosses: they keep pace with the camera on the right of the screen
 const Boss = {
   start(type) {
-    const d = BOSSES[type], mult = Math.pow(1.6, Math.floor(G.zone / ZONES.length)) * (1 + 0.22 * Math.min(G.zone, 5)) * (G.attract ? 0.4 : 1);
+    const d = BOSSES[type], mult = Math.pow(2.1, Math.floor(G.zone / ZONES.length)) * (1 + 0.22 * Math.min(G.zone, 5)) * (G.attract ? 0.4 : 1);
     const ground = 11 * TILE;
-    G.boss = { type, def: d, hp: Math.round(d.hp * mult), max: Math.round(d.hp * mult), w: d.w, h: d.h, sx: Render.W + 50, home: Render.W * 0.76, x: 0, y: d.fly ? ground - 28 : ground, ground,
+    G.boss = { type, def: d, hp: Math.round(d.hp * mult), max: Math.round(d.hp * mult), w: d.w, h: d.h, sx: Render.W + 50, home: Render.W * 0.72, x: 0, y: d.fly ? ground - 28 : ground, ground,
       alive: true, st: 'enter', tt: 1.4, atk: 0, flash: 0, vis: true, vy: 0, dying: 0, bob: 0, marks: [] };
     G.banner = { txt: d.name, t: 2.4 };
     if (!G.attract) Sfx.music('boss', G.zone);
@@ -2784,7 +2840,7 @@ const Render = {
     const dw = Math.round(cw * dpr), dh = Math.round(ch * dpr);
     // phones held upright get a fixed 204-pixel-wide view so the art stays big; wide screens scale by whole pixels
     const portrait = dh > dw * 1.15;
-    const s = (this.s = portrait ? dw / 204 : Math.max(1, Math.floor(Math.min(dw / 290, dh / 152))));
+    const s = (this.s = portrait ? dw / 184 : Math.max(1, Math.floor(Math.min(dw / 290, dh / 152))));
     this.lead = portrait ? 0.21 : 0.3;
     this.W = Math.ceil(dw / s - 0.001); this.H = Math.ceil(dh / s - 0.001);
     this.cv.width = this.W; this.cv.height = this.H;
@@ -3000,6 +3056,20 @@ const Render = {
     T.lava = [0, 1, 2, 3].map((v) => pix((p) => { p.rect(0, 3, 16, 13, '#ff5a1a'); for (let x = 0; x < 16; x++) { const y = 2 + Math.round(Math.sin((x + v * 4) * 0.8) * 1.5); p.rect(x, y, 1, 2, '#ffcf3a'); } speck(p, '#ffd24a', 5, v + 60, 6); }));
     return T;
   },
+  // pre-drawn animated surface for pit bottoms: 4 frames of an 80x32 strip
+  liquidStrip(zi, Z) {
+    this.strips = this.strips || {};
+    if (this.strips[zi]) return this.strips[zi];
+    const L = this.liquid(Z.id), cv = document.createElement('canvas'); cv.width = 80; cv.height = 128; const x = cv.getContext('2d');
+    for (let f = 0; f < 4; f++) {
+      const y0 = f * 32;
+      x.fillStyle = Z.line; x.globalAlpha = 0.3; x.fillRect(0, y0 + 6, 80, 6); x.globalAlpha = 0.15; x.fillRect(0, y0, 80, 6); x.globalAlpha = 1;
+      x.fillStyle = L[0]; x.fillRect(0, y0 + 12, 80, 20);
+      x.fillStyle = L[2]; x.fillRect(0, y0 + 18, 80, 14);
+      for (let i = 0; i < 80; i++) { const wv = Math.round(Math.sin(i * 0.39 + f * 1.57) * 1.2); x.fillStyle = L[1]; if ((i + f * 2) % 7 < 3) x.fillRect(i, y0 + 12 + wv, 1, 1); if ((i * 7 + f * 3) % 23 === 0) x.fillRect(i, y0 + 16 + (i % 3), 2, 1); }
+    }
+    return (this.strips[zi] = cv);
+  },
   // what lies at the bottom of a pit in each zone
   liquid(id) { return { meadow: ['#3a8fe0', '#7cc4ff', '#1f5aa8'], caves: ['#120a24', '#5ff2ff', '#080410'], dunes: ['#c98a4a', '#ecc078', '#9a6230'], frost: ['#5fa6d8', '#e8f8ff', '#3a70a8'], foundry: ['#5ac03a', '#b8ff7a', '#2a7a1a'], magma: ['#ff5a1a', '#ffcf3a', '#c02a0a'] }[id]; },
 
@@ -3035,7 +3105,7 @@ const Render = {
     this.drawParts(c, cx, cy);
     if (Z.hazard === 'dark') this.darkness(c, cx, cy);
     if (G.flash > 0) { c.fillStyle = 'rgba(255,60,90,' + (G.flash * 2.5).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
-    if (G.p.star > 0) { c.fillStyle = 'rgba(255,230,120,' + (0.06 + 0.04 * Math.sin(G.t * 20)).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
+    if (G.p.star > 0) { c.fillStyle = 'rgba(120,230,255,' + (0.05 + 0.03 * Math.sin(G.t * 12)).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
     if (!G.attract) this.hud(c);
     this.iris(c);
   },
@@ -3064,11 +3134,9 @@ const Render = {
       const top = World.top(tx), px = tx * TILE - cx;
       // pits: a deep shade, then water / lava / sand at the bottom
       if (top >= ROWS) {
-        const L = this.liquid(Z.id), sy = WORLD_H - 20 - cy;
-        c.fillStyle = Z.line; c.globalAlpha = 0.3; c.fillRect(px, sy - 6, TILE, 6); c.globalAlpha = 0.15; c.fillRect(px, sy - 14, TILE, 8); c.globalAlpha = 1;
-        c.fillStyle = L[0]; c.fillRect(px, sy, TILE, H - sy);
-        c.fillStyle = L[2]; c.fillRect(px, sy + 6, TILE, H - sy - 6);
-        for (let x = 0; x < TILE; x++) { const wv = Math.round(Math.sin((tx * TILE + x) * 0.35 + G.t * 3) * 1.2); c.fillStyle = L[1]; if (((tx * TILE + x) + Math.floor(G.t * 8)) % 7 < 3) c.fillRect(px + x, sy + wv, 1, 1); }
+        const sy = WORLD_H - 20 - cy, strip = this.liquidStrip(zi, Z);
+        c.drawImage(strip, ((tx * TILE + Math.floor(G.t * 10)) % 64 + 64) % 64, (Math.floor(G.t * 4) % 4) * 32, TILE, 32, px, sy - 12, TILE, 32);
+        if (sy + 20 < H) { c.fillStyle = this.liquid(Z.id)[2]; c.fillRect(px, sy + 20, TILE, H - sy - 20); }
         if (Z.id === 'magma' && Math.random() < 0.02) Game.part(tx * TILE + Math.random() * 16, WORLD_H - 20, 0, -40 - Math.random() * 40, '#ffcf3a', 0.6, 1, 90);
       }
       for (let ty = y0; ty <= y1; ty++) {
@@ -3081,7 +3149,7 @@ const Render = {
           case T_PLAT: img = TS.plat; break;
           case T_SPIKE: img = TS.spike; break;
           case T_CRATE: img = SPR.crate[0].c; break;
-          case T_SPRING: { const a = this.springAt[tx] > 0; if (a) this.springAt[tx] -= 1 / 60; img = SPR.spring[a ? 1 : 0].c; break; }
+          case T_SPRING: { const a = this.springAt[tx] > 0; if (a) this.springAt[tx] -= 1 / 60; img = (Z.id === 'meadow' || Z.id === 'caves' || Z.id === 'dunes' ? SPR.mushroom : SPR.spring)[a ? 1 : 0].c; break; }
           case T_CRUMBLE: { const cr = World.crumbling.find((q) => q.cx === tx && q.cy === ty); img = TS.crumble[cr && fr % 2 ? 1 : 0]; if (cr) { c.drawImage(img, px + ((fr % 2) * 2 - 1), py); continue; } break; }
           case T_QBLOCK: img = SPR.qblock[Math.floor(G.t * 3) % 2].c; break;
           case T_USED: img = SPR.used[0].c; break;
@@ -3146,6 +3214,12 @@ const Render = {
       }
     }
   },
+  tinted(cv, col) {
+    this.tintCache = this.tintCache || new Map();
+    let m = this.tintCache.get(cv); if (!m) { m = {}; this.tintCache.set(cv, m); }
+    if (!m[col]) { const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const x = o.getContext('2d'); x.drawImage(cv, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, o.width, o.height); m[col] = o; }
+    return m[col];
+  },
   iris(c) {
     if (!G.iris) return;
     const W = this.W, H = this.H, t = G.iris.t, R = Math.hypot(W, H);
@@ -3173,7 +3247,7 @@ const Render = {
       if (isFront !== front) continue;
       switch (e.kind) {
         case 'coin': this.spr(c, 'coin', Math.floor(G.t * 8 + e.x * 0.05), sx + 4, sy + 9); break;
-        case 'item': { const bob = Math.round(Math.sin(G.t * 5) * 1.5); if (e.item === 'heart') this.spr(c, 'heart', 0, sx + 6, sy + 11 + bob); else if (e.item === 'star') this.spr(c, 'star', Math.floor(G.t * 8), sx + 6, sy + 12 + bob); else this.spr(c, 'magnet', 0, sx + 6, sy + 11 + bob); break; }
+        case 'item': { const bob = Math.round(Math.sin(G.t * 5 + e.x) * 1.5); if (e.item === 'sbit') this.spr(c, 'sbit', Math.floor(G.t * 12 + e.x), sx + 4, sy + 9); else if (e.item === 'heart') this.spr(c, 'apple', Math.floor(G.t * 3) % 2, sx + 6, sy + 12 + bob); else if (e.item === 'star') this.spr(c, 'star', Math.floor(G.t * 8), sx + 6, sy + 12 + bob); else this.spr(c, 'magnet', 0, sx + 6, sy + 11 + bob); break; }
         case 'enemy': {
           if (!e.active) break;
           const d = e.def; let fr = Math.floor(e.t * 6);
@@ -3222,9 +3296,15 @@ const Render = {
     const blink = ch === 'mochi' && (G.t % 3.2) < 0.12 && fr.startsWith('run') ? 1 : 0;
     const img = S[fr][ch === 'ember' ? k : blink];
     const x = Math.round(p.x + p.w / 2 - 10 - cx), y = Math.round(p.y + p.h - 19 - cy);
-    const star = p.star > 0 && Math.floor(G.t * 16) % 2 === 0;
-    c.drawImage(star ? img.w : img.c, x, y);
-    if (G.hat && G.hat !== 'none') { const ho = HAT_OFF[ch]; c.drawImage(Art.hats[G.hat], x + ho[0] - 6, y + ho[1] - 8 + (HAT_BOB[fr] || 0)); }
+    if (p.star > 0) {
+      this.trail = this.trail || [];
+      this.trail.unshift([x + cx, y + cy]); if (this.trail.length > 5) this.trail.pop();
+      for (let i = this.trail.length - 1; i >= 1; i--) { c.globalAlpha = 0.12 * (5 - i); c.drawImage(img.w, Math.round(this.trail[i][0] - cx - i * 3), Math.round(this.trail[i][1] - cy)); }
+      c.globalAlpha = 1;
+    } else this.trail = null;
+    c.drawImage(img.c, x, y);
+    if (p.star > 0) { c.globalAlpha = 0.45 + 0.25 * Math.sin(G.t * 18); c.drawImage(this.tinted(img.c, Math.floor(G.t * 8) % 2 ? '#5ff2ff' : '#ffd23f'), x, y); c.globalAlpha = 1; }
+    if (G.hat && G.hat !== 'none') { const ho = HAT_OFF[ch]; c.drawImage(Art.hats[G.hat], x + ho[0] - 6, y + ho[1] - 8 + ((ch === 'mochi' ? HAT_BOB_M : HAT_BOB)[fr] || 0)); }
     if (p.shield > 0) { c.globalAlpha = 0.55 + 0.2 * Math.sin(G.t * 6); c.drawImage(SPR.bubble[0].c, x - 2, y - 3); c.globalAlpha = 1; }
     if (p.floating && Math.floor(G.t * 20) % 2) { c.fillStyle = '#ffffff'; c.fillRect(x + 4, y + 19, 1, 1); c.fillRect(x + 14, y + 18, 1, 1); }
     for (const b of G.buddies) this.spr(c, 'buddy', Math.floor(G.t * 12), b.x - cx, b.y - cy + 8);
@@ -3315,9 +3395,22 @@ const Render = {
     let x = 5;
     for (let i = 0; i < p.maxHp; i++) { c.drawImage(SPR.hp[i < p.hp ? 0 : 1].c, x, top); x += 9; }
     for (let i = 0; i < p.shield; i++) { c.drawImage(SPR.hp[2].c, x, top); x += 9; }
+    // energy bolts: full, empty and the one filling up
+    const em = Game.emax();
+    for (let i = 0; i < em; i++) {
+      const x0 = 5 + i * 6, y0 = top + 10;
+      c.fillStyle = '#1a0f22'; c.fillRect(x0 - 1, y0 - 1, 6, 9);
+      c.fillStyle = '#2a3a4e'; c.fillRect(x0, y0, 4, 7);
+      const full = i < p.energy, part = i === p.energy ? p.ech : 0;
+      if (full || part > 0) { const h = full ? 7 : Math.max(1, Math.round(7 * part)); c.fillStyle = full ? (p.fullFlash > 0 ? '#ffffff' : G.char.color) : darker(G.char.color, 0.45); c.fillRect(x0, y0 + 7 - h, 4, h); if (full) { c.fillStyle = lighter(G.char.color, 0.5); c.fillRect(x0, y0, 1, 7); } }
+    }
     // coins
-    c.drawImage(SPR.coin[0].c, 5, top + 10);
-    Font.draw(c, G.coins, 16, top + 11, '#ffd23f');
+    c.drawImage(SPR.coin[0].c, 5, top + 20);
+    Font.draw(c, G.coins, 16, top + 21, '#ffd23f');
+    // stars toward Star Power
+    const need = Game.starNeed(), sx0 = Math.round(W / 2 - (need * 5) / 2), sy0 = top + 17;
+    if (p.star > 0) { const k = p.star / Game.rushLen(), w = need * 5; c.fillStyle = '#1a0f22'; c.fillRect(sx0 - 1, sy0, w + 2, 5); c.fillStyle = Math.floor(G.t * 10) % 2 ? '#ffd23f' : '#5ff2ff'; c.fillRect(sx0, sy0 + 1, Math.round(w * Math.min(1, k)), 3); Font.draw(c, 'STAR POWER', W / 2, sy0 + 7, '#ffd23f', 1, 0.5); }
+    else for (let i = 0; i < need; i++) { const x0 = sx0 + i * 5; c.fillStyle = '#1a0f22'; c.fillRect(x0, sy0, 4, 4); c.fillStyle = i < G.sbits ? '#ffd23f' : '#3a2a4e'; c.fillRect(x0 + 1, sy0 + 1, 2, 2); if (i < G.sbits) { c.fillStyle = '#fff3b0'; c.fillRect(x0 + 1, sy0 + 1, 1, 1); } }
     // distance + zone bar
     const m = Game.dist();
     Font.draw(c, m + 'M', W / 2, top, '#ffffff', 1, 0.5);
@@ -3358,8 +3451,7 @@ const Render = {
       c.globalAlpha = 1;
     }
     if (G.combo >= 3 && G.comboT > 0) Font.draw(c, G.combo + 'X COMBO', W - 6, top + 22, '#ffd23f', 1, 1);
-    if (G.magnetT > 0) { c.drawImage(SPR.magnet[0].c, 5, top + 21); Font.draw(c, Math.ceil(G.magnetT), 18, top + 23, '#ff8a8a'); }
-    if (p.star > 0) { c.drawImage(SPR.star[0].c, G.magnetT > 0 ? 30 : 4, top + 20); }
+    if (G.magnetT > 0) { c.drawImage(SPR.magnet[0].c, 5, top + 31); Font.draw(c, Math.ceil(G.magnetT), 18, top + 33, '#ff8a8a'); }
     this.touchHints(c);
   },
   touchHints(c) {
@@ -3461,14 +3553,13 @@ function makeSong(o) {
       const bp = bassPat[s];
       if (bp >= 0) Chip.note(mx, t, 'tri', mtof(ch[0] - 24 + bp), spb * 1.7, 0.3);
       // arpeggio (quiet 12.5% pulse)
-      if (o.arp !== false && sec >= 2) Chip.note(mx, t, 0.125, mtof(ch[s % 3] + 12 + (s % 6 === 5 ? 12 : 0)), spb * 0.9, 0.028);
+      if (o.arp !== false && sec >= 2 && s % 2 === 0) Chip.note(mx, t, 0.125, mtof(ch[s % 3] + 12 + (s % 6 === 5 ? 12 : 0)), spb * 0.9, 0.028);
       // lead (25% pulse, a 50% echo one step later)
       if (sec >= 1) {
         const ph = mel[Math.floor(bar / 2) % 4], n = ph[(bar % 2) * 16 + s];
         if (n) {
           const f = mtof(deg(n.d, 0));
           Chip.note(mx, t, o.lead || 0.25, f, spb * n.l * 0.95, 0.075);
-          Chip.note(mx, t + spb * 1.5, 0.5, f, spb * n.l * 0.6, 0.02, mx.revIn);
         }
       }
       if (o.pad && s === 0) for (const nn of ch) Chip.note(mx, t, 'tri', mtof(nn), spb * 14, 0.025);
@@ -3573,6 +3664,8 @@ const SFX = {
   roll: [0.2, (m, t, d) => Chip.noise(m, t, 0.5, 300, 0.18, d, 'lowpass')],
   warp: [0.5, (m, t, d) => { for (let i = 0; i < 8; i++) N(m, t + i * 0.045, 0.25, 523 * Math.pow(1.12, i), 0.08, 0.06, d); N(m, t, 'tri', 130, 0.5, 0.15, d, 520); }],
   chest: [0.2, (m, t, d) => { N(m, t, 0.5, 200, 0.08, 0.1, d); [784, 988, 1175, 1568].forEach((f, i) => N(m, t + 0.08 + i * 0.05, 0.25, f, 0.1, 0.07, d)); }],
+  sbit: [0.03, (m, t, d) => { N(m, t, 0.125, 1568, 0.04, 0.05, d); N(m, t + 0.035, 0.125, 2093, 0.07, 0.05, d); }],
+  empty: [0.15, (m, t, d) => N(m, t, 0.5, 140, 0.05, 0.05, d, 110)],
   cancel: [0.03, (m, t, d) => N(m, t, 0.125, 2200, 0.04, 0.04, d, 1500)],
   buy: [0.1, (m, t, d) => { [659, 880, 1319].forEach((f, i) => N(m, t + i * 0.06, 0.25, f, 0.1, 0.08, d)); }],
   select: [0.04, (m, t, d) => N(m, t, 0.25, 660, 0.05, 0.06, d, 880)],
@@ -3596,7 +3689,7 @@ const Input = {
       if ((e.code === 'Escape' || e.code === 'KeyP') && UI.inGame()) { UI.togglePause(); e.preventDefault(); return; }
       if (!UI.playing()) { if (e.code === 'Enter' || e.code === 'Space') { const b = document.querySelector('#screen:not([hidden]) .primary, #modal:not([hidden]) .primary'); if (b) { b.click(); e.preventDefault(); } } return; }
       if (this.keyJ[e.code]) { this.kJ[e.code] = 1; this._jp = true; e.preventDefault(); Snd.init(); }
-      if (this.keyF[e.code]) { this.kF[e.code] = 1; e.preventDefault(); Snd.init(); }
+      if (this.keyF[e.code]) { this.kF[e.code] = 1; this._fp = true; e.preventDefault(); Snd.init(); }
       this.sync();
     });
     window.addEventListener('keyup', (e) => { delete this.kJ[e.code]; delete this.kF[e.code]; this.sync(); });
@@ -3608,7 +3701,7 @@ const Input = {
       if (e.pointerType === 'touch') this.touchUsed = true;
       const role = e.clientX < window.innerWidth / 2 ? 'jump' : 'fire';
       this.roles[e.pointerId] = role;
-      if (role === 'jump') this._jp = true;
+      if (role === 'jump') this._jp = true; else this._fp = true;
       try { zone.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
       this.sync();
     };
@@ -3638,8 +3731,8 @@ const Input = {
   // one snapshot per frame; the press edge is consumed here
   take() {
     this.pollPad();
-    const s = { jumpPressed: this._jp, jumpHeld: this.jumpHeld, fireHeld: this.fireHeld };
-    this._jp = false;
+    const s = { jumpPressed: this._jp, jumpHeld: this.jumpHeld, fireHeld: this.fireHeld, firePressedNow: this._fp };
+    this._jp = false; this._fp = false;
     return s;
   },
   clear() { this.kJ = {}; this.kF = {}; this.roles = {}; this._jp = false; this.sync(); },
@@ -3722,7 +3815,7 @@ const Meta = {
     s.missions.forEach((mi) => {
       const m = MISSIONS[mi];
       if (!m || G.missionsHit.includes(mi)) return;
-      if (this.value(m.k) >= m.n) { G.missionsHit.push(mi); UI.toast('★ Mission complete: ' + esc(m.txt) + ' <b>+' + m.s + '</b>'); Sfx.play('mission'); }
+      if (this.value(m.k) >= m.n) { G.missionsHit.push(mi); UI.toast('◆ Mission complete: ' + esc(m.txt) + ' <b>+' + m.s + '</b>'); Sfx.play('mission'); }
     });
   },
   // the run is over: hand out stars, records and the next missions
@@ -3789,22 +3882,22 @@ const UI = {
     const dots = CHARS.map((c, i) => '<i class="' + (i === this.charIdx ? 'on' : '') + (s.chars[c.id] ? '' : ' lk') + '"></i>').join('');
     this.show(`
       <div class="title">
-        <div class="tbar"><span class="pill star">★ ${fmtInt(s.stars)}</span><span class="pill">BEST ${fmtInt(s.best)} M</span></div>
+        <div class="tbar"><span class="pill star">◆ ${fmtInt(s.stars)}</span><span class="pill">BEST ${fmtInt(s.best)} M</span></div>
         <div class="tmain">
           <h1 class="logo"><span>MOCHI</span><span>DASH</span></h1>
           <div class="tside">
             <div class="pick">
               <button class="arrow" data-a="char" data-v="-1" aria-label="Previous character">◀</button>
-              <div class="cimg${owned ? '' : ' locked'}"><img src="${Art.charImg(ch.id, owned ? s.hat : 'none', 6)}" alt="${esc(ch.name)}">${owned ? '' : '<b class="lock">★ ' + ch.cost + '</b>'}</div>
+              <div class="cimg${owned ? '' : ' locked'}"><img src="${Art.charImg(ch.id, owned ? s.hat : 'none', 6)}" alt="${esc(ch.name)}">${owned ? '' : '<b class="lock">◆ ' + ch.cost + '</b>'}</div>
               <button class="arrow" data-a="char" data-v="1" aria-label="Next character">▶</button>
             </div>
             <div class="dots">${dots}</div>
             <div class="cname">${esc(ch.name)} <small>${esc(ch.perk)}</small></div>
             <div class="cdesc">${esc(ch.desc)} <span class="hp">${'♥'.repeat(ch.hp)}</span></div>
-            ${owned ? '<button class="big primary" data-a="play">PLAY</button>' : `<button class="big primary${s.stars >= ch.cost ? '' : ' dim'}" data-a="buyChar">UNLOCK ★ ${ch.cost}</button>`}
+            ${owned ? '<button class="big primary" data-a="play">PLAY</button>' : `<button class="big primary${s.stars >= ch.cost ? '' : ' dim'}" data-a="buyChar">UNLOCK ◆ ${ch.cost}</button>`}
             <div class="row"><button class="mid" data-a="daily">DAILY DASH${db ? ' <small>' + db + 'M</small>' : ''}</button><button class="mid" data-a="hats">HATS</button></div>
             <div class="row small">
-              <button data-a="missions">MISSIONS</button><button data-a="workshop">WORKSHOP${this.canUnlockAny() ? ' <i class="dot"></i>' : ''}</button><button data-a="settings" aria-label="Settings">⚙</button><button data-a="howto" aria-label="How to play">?</button>
+              <button data-a="missions">MISSIONS</button><button data-a="workshop">WORKSHOP${this.canUnlockAny() ? ' <i class="dot"></i>' : ''}</button><button data-a="settings" aria-label="Settings"><svg viewBox="0 0 9 9" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h3v1h1v1h1v1h1v3h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-3h1v-1h1v-1h1zM3 3v3h3v-3z"/></svg></button><button data-a="howto" aria-label="How to play">?</button>
             </div>
           </div>
         </div>
@@ -3829,7 +3922,7 @@ const UI = {
       }
       case 'buyChar': {
         const ch = CHARS[this.charIdx];
-        if (s.stars < ch.cost) { Sfx.play('deny'); this.toast('You need ★ ' + (ch.cost - s.stars) + ' more. Stars come from distance, bosses and missions.'); break; }
+        if (s.stars < ch.cost) { Sfx.play('deny'); this.toast('You need ◆ ' + (ch.cost - s.stars) + ' more. Gems come from distance, bosses and missions.'); break; }
         s.stars -= ch.cost; s.chars[ch.id] = 1; s.char = ch.id; Save.persist(); Sfx.play('unlock');
         if (CHARS.every((c) => s.chars[c.id])) Meta.hat('wizard', true);
         this.toast('<b>' + esc(ch.name) + '</b> joined the dash!');
@@ -3846,7 +3939,7 @@ const UI = {
       case 'unlock': {
         const u = UPG[v];
         if (!u || s.unlocked[v]) break;
-        if (s.stars < u.cost) { Sfx.play('deny'); this.toast('Not enough stars yet.'); break; }
+        if (s.stars < u.cost) { Sfx.play('deny'); this.toast('Not enough gems yet.'); break; }
         s.stars -= u.cost; s.unlocked[v] = 1; Save.persist(); Sfx.play('unlock');
         this.toast('<img src="' + Art.icon(v, 2) + '" alt=""> <b>' + esc(u.name) + '</b> can now show up in shops');
         this.workshop(); break;
@@ -3884,16 +3977,16 @@ const UI = {
   },
   missionsModal() {
     const s = Save.data;
-    const rows = s.missions.map((mi) => { const m = MISSIONS[mi]; return `<div class="mis"><span>${esc(m.txt)}</span><b>★ ${m.s}</b></div>`; }).join('');
+    const rows = s.missions.map((mi) => { const m = MISSIONS[mi]; return `<div class="mis"><span>${esc(m.txt)}</span><b>◆ ${m.s}</b></div>`; }).join('');
     this.modal(`<h2>Missions</h2><p class="sub">Finish these during a run. New ones arrive when you complete them. You've completed ${s.missionsDone || 0}.</p>${rows}<button class="big primary" data-a="close">OK</button>`);
   },
   workshop() {
     const s = Save.data;
     const cells = UPGRADES.map((u) => {
       const open = Meta.isUnlocked(u.id);
-      return `<div class="up r${u.r}${open ? '' : ' lk'}"><img src="${Art.icon(u.id, 3)}" alt=""><div><b>${esc(u.name)}</b><small>${esc(u.desc)}</small></div>${open ? '<span class="ok">✓</span>' : `<button class="${s.stars >= u.cost ? 'primary' : 'dim'}" data-a="unlock" data-v="${u.id}">★ ${u.cost}</button>`}</div>`;
+      return `<div class="up r${u.r}${open ? '' : ' lk'}"><img src="${Art.icon(u.id, 3)}" alt=""><div><b>${esc(u.name)}</b><small>${esc(u.desc)}</small></div>${open ? '<span class="ok">✓</span>' : `<button class="${s.stars >= u.cost ? 'primary' : 'dim'}" data-a="unlock" data-v="${u.id}">◆ ${u.cost}</button>`}</div>`;
     }).join('');
-    this.modal(`<h2>Workshop</h2><p class="sub">Spend stars to add upgrades to the shops you find between zones. You have <b>★ ${fmtInt(s.stars)}</b>.</p><div class="ups">${cells}</div><button class="big primary" data-a="close">DONE</button>`);
+    this.modal(`<h2>Workshop</h2><p class="sub">Spend gems to add upgrades to the shops between stages. You have <b>◆ ${fmtInt(s.stars)}</b>.</p><div class="ups">${cells}</div><button class="big primary" data-a="close">DONE</button>`);
   },
   settingsModal(paused) {
     const s = Save.data.settings;
@@ -3910,15 +4003,19 @@ const UI = {
       <div class="how"><b>Stomp</b> enemies by landing on them. Spiky ones have to be shot.</div>
       <div class="how"><b>Hold fire in the air</b> to float a little longer while you shoot. It saves you over wide gaps.</div>
       <div class="how"><b>Each world has three stages and a boss.</b> Run into the portal at the end of a stage to reach the shop. Beat a boss to open a free chest.</div>
-      <div class="how"><b>Stars</b> come from distance, bosses and missions. Spend them on new characters and in the Workshop.</div>
+      <div class="how"><b>Stars</b> drop from defeated enemies. Collect 10 for <b>Star Power</b>: you can't be hurt and you run faster. Getting hit loses your stars.</div>
+      <div class="how"><b>Energy:</b> every shot uses one bolt of energy, and it refills by itself. Shooting in the air stops your fall for a moment.</div>
+      <div class="how"><b>Gems</b> come from distance, bosses and missions. Spend them on new characters and in the Workshop.</div>
       <button class="big primary" data-a="close">GOT IT</button>`);
   },
 
   // ---------------- shop
   priceOf(u) { return Math.round((RARITY[u.r].price * (1 + 0.25 * G.zone + 0.04 * G.sub)) / 5) * 5; },
   pool() { return UPGRADES.filter((u) => Meta.isUnlocked(u.id) && (G.up[u.id] || 0) < u.max && !(u.id === 'glider' && G.char.glide)); },
-  draw(n, exclude) {
-    const rng = G.offerRng, pool = this.pool().filter((u) => !(exclude || []).includes(u.id)), out = [];
+  draw(n, exclude, minR) {
+    const rng = G.offerRng, out = [];
+    let pool = this.pool().filter((u) => !(exclude || []).includes(u.id));
+    if (minR) { const rare = pool.filter((u) => u.r >= minR); if (rare.length >= n) pool = rare; }
     const wt = [60, 30, 12];
     while (out.length < n && pool.length) {
       let tot = 0; for (const u of pool) tot += wt[u.r];
@@ -3932,7 +4029,7 @@ const UI = {
     G.mode = 'shop'; Input.clear(); this.pauseBtn(false);
     const interest = G.up.piggy ? Math.min(80, Math.floor(G.coins * 0.15 * G.up.piggy)) : 0;
     if (interest) G.coins += interest;
-    this.shop = { phase: chest ? 'chest' : 'buy', chest: chest ? this.draw(3) : [], items: [], interest, rerollCost: 8 + G.zone * 2, healPrice: 12 + G.zone * 4, healSold: false };
+    this.shop = { phase: 'chest', boss: !!chest, chest: this.draw(3, null, chest ? 1 : 0), items: [], interest, rerollCost: 8 + G.zone * 2, healPrice: 12 + G.zone * 4, healSold: false };
     this.shop.items = this.draw(3, this.shop.chest).map((id) => ({ id, price: this.priceOf(UPG[id]), sold: false }));
     if (!this.shop.chest.length) this.shop.phase = 'buy';
     G.chestNext = false;
@@ -3951,7 +4048,7 @@ const UI = {
   drawShop() {
     const S = this.shop, p = G.p;
     const hearts = '<span class="hp">' + '♥'.repeat(p.hp) + '<s>' + '♥'.repeat(Math.max(0, p.maxHp - p.hp)) + '</s></span>';
-    const head = `<div class="shead"><img class="tent" src="${Art.scaled(SPR.tent[0].c, 2).toDataURL()}" alt=""><div><h2>${S.phase === 'chest' ? 'Boss chest!' : 'Pop-up shop'}</h2><p>${S.phase === 'chest' ? 'Pick one upgrade, free.' : 'Stage ' + Game.stageLabel() + ' cleared! Spend your coins.'}</p></div><div class="purse"><span class="coins">● ${G.coins}</span>${hearts}</div></div>`;
+    const head = `<div class="shead"><img class="tent" src="${Art.scaled(SPR.tent[0].c, 2).toDataURL()}" alt=""><div><h2>${S.phase === 'chest' ? (S.boss ? 'Boss chest!' : 'Stage ' + Game.stageLabel() + ' clear!') : 'Shop'}</h2><p>${S.phase === 'chest' ? (S.boss ? 'Pick a rare upgrade, free.' : 'Pick one upgrade, free.') : 'Spend coins on extras, or move on.'}</p></div><div class="purse"><span class="coins">● ${G.coins}</span>${hearts}</div></div>`;
     let body = '';
     if (S.phase === 'chest') {
       body = `<div class="cards">${S.chest.map((id) => this.card(id, '<span class="free">TAKE</span>', 'data-a="pick" data-v="' + id + '"')).join('')}</div>`;
@@ -4010,7 +4107,7 @@ const UI = {
       <div class="zr">Reached stage <b>${r.stage}</b> · ${esc(Z.name)}</div>
       <div class="stats"><span><b>${r.coins}</b>coins</span><span><b>${r.kills}</b>defeated</span><span><b>${r.stomps}</b>stomps</span><span><b>${r.bosses}</b>bosses</span></div>
       ${ms}
-      <div class="earn"><div>Distance <b>+${r.fromDist}</b></div><div>Bosses <b>+${r.fromBoss}</b></div><div>Missions <b>+${r.fromMissions}</b></div>${r.dailyBonus ? '<div>Daily <b>+' + r.dailyBonus + '</b></div>' : ''}<div class="tot">Stars <b>★ +${r.total}</b></div></div>
+      <div class="earn"><div>Distance <b>+${r.fromDist}</b></div><div>Bosses <b>+${r.fromBoss}</b></div><div>Missions <b>+${r.fromMissions}</b></div>${r.dailyBonus ? '<div>Daily <b>+' + r.dailyBonus + '</b></div>' : ''}<div class="tot">Gems <b>◆ +${r.total}</b></div></div>
       <div class="obtns"><button class="big primary" data-a="retry">RUN AGAIN</button><button class="big" data-a="menu">MENU</button></div>
     </div>`, 'overscr');
   },
@@ -4021,7 +4118,7 @@ const Main = {
   last: 0,
   boot() {
     Save.load(); Art.init(); Render.init(); Input.init(); UI.init();
-    Snd.onInit = () => Sfx.resume();
+    Snd.onInit = () => { try { if (Snd.mx && Snd.mx.revIn) Snd.mx.revIn.disconnect(); } catch (e) { /* not connected */ } Sfx.resume(); };
     Save.onRemote = () => { UI.charIdx = Math.max(0, CHARS.findIndex((c) => c.id === Save.data.char)); if (UI.screen === 'menu') UI.drawMenu(); };
     Save.cloudInit();
     UI.menu();
