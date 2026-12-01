@@ -8,7 +8,15 @@ self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((f) => fetch(f, { cache: 'reload' }).then((r) => r.ok && c.put(f, r)).catch(() => {})))));
 });
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+// a new version of the arcade: claim open pages and refresh every saved copy so offline play gets the update too
+self.addEventListener('activate', (e) => e.waitUntil(Promise.all([self.clients.claim(), refreshSaved()])));
+async function refreshSaved() {
+  const c = await caches.open(CACHE);
+  for (const req of await c.keys()) {
+    if (new URL(req.url).origin !== location.origin) continue;
+    try { const r = await fetch(req.url, { cache: 'reload' }); if (r.ok) await c.put(req, r); } catch (x) { /* offline: keep the old copy */ }
+  }
+}
 function key(req) {
   const u = new URL(req.url);
   if (u.origin !== location.origin) return req.url;
@@ -26,8 +34,17 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(caches.open(CACHE).then(async (c) => {
     const k = key(req);
     const hit = await c.match(k, { ignoreSearch: !fonts });
-    // saved copy first (works on a plane), refreshed in the background when online
-    const net = fetch(req).then((r) => { if (r && (r.ok || r.type === 'opaque')) c.put(k, r.clone()); return r; }).catch(() => null);
+    const page = !fonts && (req.mode === 'navigate' || /\.html$/.test(k) || /\/$/.test(k));
+    const net = fetch(req, fonts ? undefined : { cache: 'no-cache' }).then((r) => { if (r && (r.ok || r.type === 'opaque')) c.put(k, r.clone()); return r; }).catch(() => null);
+    if (page) {
+      // the arcade and the games: newest version when online (gives up after 6 s), the saved copy on a plane
+      const r = await Promise.race([net, new Promise((res) => setTimeout(() => res('slow'), 6000))]);
+      if (r && r !== 'slow' && r.ok) return r;
+      if (hit) { if (r === 'slow') e.waitUntil(net); return hit; }
+      const r2 = r === 'slow' ? await net : r;
+      return r2 || new Response('Offline and not saved yet', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+    }
+    // pictures and fonts: saved copy first, refreshed in the background
     if (hit) { e.waitUntil(net); return hit; }
     const r = await net;
     return r || new Response('Offline and not saved yet', { status: 503, headers: { 'Content-Type': 'text/plain' } });
