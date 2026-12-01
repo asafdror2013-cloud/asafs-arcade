@@ -1,0 +1,23 @@
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.on('console', m => { if (!/GPU stall|GL Driver/.test(m.text())) console.log(m.type() + ': ' + m.text()); });
+  page.on('pageerror', e => console.log('PAGEERROR: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 6).join('\n')));
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  let t = Date.now();
+  await page.goto('file://' + path.resolve('../../g/aether-forge.html') + '?manual=1');
+  console.log('loaded', Date.now() - t); t = Date.now();
+  await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+  console.log('ready', Date.now() - t); t = Date.now();
+  await page.evaluate(() => window.__af.step(1));
+  console.log('step1', Date.now() - t); t = Date.now();
+  await page.screenshot({ path: 'test/d0.png', timeout: 60000 });
+  console.log('shot0', Date.now() - t); t = Date.now();
+  await page.evaluate(() => { window.__af.start(); window.__af.step(30); });
+  console.log('start+30', Date.now() - t); t = Date.now();
+  await page.screenshot({ path: 'test/d1.png', timeout: 60000 });
+  console.log('shot1', Date.now() - t);
+  await browser.close();
+})();

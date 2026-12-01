@@ -1,0 +1,23 @@
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const page = await browser.newPage({ viewport: { width: 800, height: 450 } });
+  const logs = [];
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  page.on('console', m => { if (!/GPU stall|GL Driver|ERR_FAILED/.test(m.text())) logs.push(m.type() + ': ' + m.text()); });
+  page.on('pageerror', e => logs.push('PAGEERROR: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 6).join('\n')));
+  await page.goto('file://' + path.resolve('../../g/aether-forge.html') + '?bot=1');
+  await page.waitForFunction(() => window.__ready);
+  await page.click('#playBtn');
+  await page.keyboard.press('KeyJ');
+  await page.mouse.move(500, 200); await page.mouse.down(); await page.mouse.up();
+  await page.waitForTimeout(20000);
+  const st = await page.evaluate(() => { const a = window.__af; return { sim: a.Clock.sim.toFixed(1), wave: a.W.wave, phase: a.W.phase, bloom: a.G.bloom.enabled, dpr: a.G.renderer.getPixelRatio(), lights: a.bot.stats.lights }; });
+  console.log(JSON.stringify(st));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  console.log('paused screen:', await page.evaluate(() => document.querySelector('.screen.on') && document.querySelector('.screen.on').id));
+  console.log(logs.slice(0, 20).join('\n'));
+  await browser.close();
+})();

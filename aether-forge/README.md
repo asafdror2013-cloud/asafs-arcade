@@ -10,6 +10,13 @@ pays Aether Shards toward permanent perks.
 *Images come from my offline renderer (same rigs and animation code, simple lighting). In Roblox it
 renders with Future lighting, bloom and neon glow.*
 
+## Play it in the browser
+
+Aether Forge is also in Pocket Arcade (`g/aether-forge.html`): a single-player browser version
+with the same arena, moves, enemies, forge, boss and perks, built from the same data. It works with
+mouse and keyboard, touch, or a gamepad, and saves your shards and perks in the browser. See
+`web/README.md`.
+
 ## Play it in Studio
 
 1. Download `build/AetherForge.rbxlx` and open it in Roblox Studio (**File → Open from File…**).

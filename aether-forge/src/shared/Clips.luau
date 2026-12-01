@@ -241,7 +241,8 @@ for name, r in raw do
 end
 
 -- Run pose pieces that do not depend on phase: lean in, blade trailing low behind.
-local RUN_BASE = P({
+local RUN_BASE
+RUN_BASE = P({
 	Root = { -12, 0, 0, 0, -0.32, 0 },
 	Waist = { -6, 0, 0 },
 	Neck = { 10, 0, 0 },
@@ -249,6 +250,8 @@ local RUN_BASE = P({
 	Blade = { -28, -160, 0 },
 	LHand = { -1.05, -0.5, -0.3 },
 }, Player.Ready)
+
+Player.RunBase = RUN_BASE
 
 -- st = { t, speed, moveLocal (unit vector in root space), phase }
 -- Returns the locomotion pose (idle breathing blended with the run cycle).

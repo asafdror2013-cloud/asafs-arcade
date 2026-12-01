@@ -124,7 +124,7 @@ function AnimCore.compile(raw, base)
 		local p = AnimCore.pose(k.pose, prev)
 		local ease = Ease[k.ease or "inOut"]
 		assert(ease, "unknown ease " .. tostring(k.ease))
-		keys[i] = { t = k.t, ease = ease, arc = k.arc, pose = p }
+		keys[i] = { t = k.t, ease = ease, easeName = k.ease or "inOut", arc = k.arc, pose = p }
 		prev = p
 	end
 	return { length = raw.length, loop = raw.loop, keys = keys }

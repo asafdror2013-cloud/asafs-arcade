@@ -1,0 +1,7 @@
+{
+  "name": "aether-forge-web",
+  "private": true,
+  "description": "Browser version of Aether Forge for Pocket Arcade",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "esbuild": "0.24.0", "three": "0.160.0" }
+}

@@ -2,3 +2,7 @@
 *.rbxl.lock
 *.rbxlx.lock
 sourcemap.json
+web/node_modules/
+web/dist/
+web/test/*.png
+web/test/render.html
