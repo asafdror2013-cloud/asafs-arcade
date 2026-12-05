@@ -1,6 +1,6 @@
 /* Pocket Arcade offline copy: keeps the arcade and every game on this device. (c) 2026 Asaf */
 const CACHE = 'pocket-arcade';
-const VERSION = '5af3025f50c1';
+const VERSION = '01ba145615e6';
 const FILES = ["g/aether-forge.html", "g/aether-knights.html", "g/afterimage.html", "g/arcane-gambit.html", "g/bug-blockade.html", "g/court-crew.html", "g/dodge-duel.html", "g/dodge-fight.html", "g/dodge-rush.html", "g/dopamine-overload.html", "g/fold-and-fly.html", "g/gem-strike.html", "g/jelly-rumble.html", "g/lanternfall.html", "g/loaded-dice.html", "g/mic-clash.html", "g/mochi-dash.html", "g/monster-ball.html", "g/nightmare-sleepover.html", "g/orrery.html", "g/pocket-holdem.html", "g/rift-breaker.html", "g/rod-rivals.html", "g/sideways-rally.html", "g/skyline-sprint.html", "thumbs/aether-forge.webp", "thumbs/aether-knights.webp", "thumbs/afterimage.webp", "thumbs/arcane-gambit.webp", "thumbs/bug-blockade.webp", "thumbs/court-crew.webp", "thumbs/dodge-duel.webp", "thumbs/dodge-fight.webp", "thumbs/dodge-rush.webp", "thumbs/dopamine-overload.webp", "thumbs/fold-and-fly.webp", "thumbs/gem-strike.webp", "thumbs/jelly-rumble.webp", "thumbs/lanternfall.webp", "thumbs/loaded-dice.webp", "thumbs/mic-clash.webp", "thumbs/mochi-dash.webp", "thumbs/monster-ball.webp", "thumbs/nightmare-sleepover.webp", "thumbs/orrery.webp", "thumbs/pocket-holdem.webp", "thumbs/rift-breaker.webp", "thumbs/rod-rivals.webp", "thumbs/sideways-rally.webp", "thumbs/skyline-sprint.webp", "icon-512.png", "apple-touch-icon.png"];
 const FONT_CSS = ["https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;600;700;800&display=swap", "https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;1,600;1,700&display=swap", "https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Michroma&display=swap", "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Jost:wght@400;500;600;700&display=swap", "https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Rajdhani:wght@500;600;700&display=swap", "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap", "https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap"];
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'favicon.png', 'icon-192.png'];
@@ -31,6 +31,7 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(req.url);
   const fonts = /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
   if (u.origin !== location.origin && !fonts) return;
+  if (u.origin === location.origin && /\/version\.json$/.test(u.pathname)) return; // always ask the server which version is newest
   e.respondWith(caches.open(CACHE).then(async (c) => {
     const k = key(req);
     const hit = await c.match(k, { ignoreSearch: !fonts });
@@ -50,7 +51,10 @@ self.addEventListener('fetch', (e) => {
     return r || new Response('Offline and not saved yet', { status: 503, headers: { 'Content-Type': 'text/plain' } });
   }));
 });
-self.addEventListener('message', (e) => { if (e.data && e.data.t === 'saveAll') e.waitUntil(saveAll(e.source)); });
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.t === 'saveAll') e.waitUntil(saveAll(e.source));
+  if (e.data && e.data.t === 'refresh') e.waitUntil(refreshSaved()); // the Refresh button: re-download every saved copy
+});
 async function saveAll(client) {
   const c = await caches.open(CACHE);
   const list = SHELL.concat(FILES);

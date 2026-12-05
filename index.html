@@ -13,6 +13,7 @@
 <meta name="theme-color" content="#100d17">
 <title>Pocket Arcade</title>
 <meta name="pa-web" content="1">
+<meta name="pa-version" content="01ba145615e6">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -248,6 +249,11 @@ body.flying .card[data-heavy] { opacity: .55; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer; }
 .pill:hover { border-color: #4a3f58; }
 .pill[aria-pressed="true"] { background: #6ee7b7; border-color: #6ee7b7; color: #0d2a1f; }
+.pill[hidden] { display: none; }
+.updbar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 45; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 24px); padding: 10px 10px 10px 16px; border-radius: 18px; background: #241d31; border: 1px solid #4a3f58; box-shadow: 0 12px 34px rgba(0, 0, 0, .5); color: var(--text); font-weight: 700; font-size: 14px; }
+.updbar[hidden] { display: none; }
+.updbar .sbtn { padding: 9px 14px; font-size: 14px; }
+.updbar .x { border: 0; background: transparent; color: var(--muted, #b9aec9); font-size: 20px; line-height: 1; padding: 4px 6px; cursor: pointer; }
 .flynote { display: none; padding: 10px 14px; border-radius: 14px; background: rgba(110, 231, 183, .1); border: 1px solid rgba(110, 231, 183, .3); color: #cdf7e4; font-size: 13.5px; }
 body.flying .flynote, body.offline .flynote { display: block; }
 .flynote b { color: #fff; }
@@ -519,7 +525,7 @@ html.holiday .holibar {
     </div>
     <div class="holibar" id="holibar" role="note" aria-label="Happy Hanukkah and Merry Christmas"><svg class='menorah' viewBox='0 -12 160 108' role='img' aria-label='Menorah'><path d='M14 50 Q14 70 80 70' fill='none' stroke='#e7b441' stroke-width='3.5' stroke-linecap='round'/><path d='M30 50 Q30 70 80 70' fill='none' stroke='#e7b441' stroke-width='3.5' stroke-linecap='round'/><path d='M46 50 Q46 70 80 70' fill='none' stroke='#e7b441' stroke-width='3.5' stroke-linecap='round'/><path d='M62 50 Q62 70 80 70' fill='none' stroke='#e7b441' stroke-width='3.5' stroke-linecap='round'/><path d='M98 50 Q98 70 80 70' fill='none' stroke='#e7b441' stroke-width='3.5' stroke-linecap='round'/><path d='M114 50 Q114 70 80 70' fill='none' stroke='#e7b441' stroke-width='3.5' stroke-linecap='round'/><path d='M130 50 Q130 70 80 70' fill='none' stroke='#e7b441' stroke-width='3.5' stroke-linecap='round'/><path d='M146 50 Q146 70 80 70' fill='none' stroke='#e7b441' stroke-width='3.5' stroke-linecap='round'/><path d='M80 22 V84' stroke='#e7b441' stroke-width='5'/><path d='M62 92 Q80 76 98 92 Z' fill='#e7b441'/><rect x='58' y='90' width='44' height='5' rx='2' fill='#c8952f'/><rect x='9' y='46' width='10' height='5' rx='1.5' fill='#f5c95a'/><rect x='25' y='46' width='10' height='5' rx='1.5' fill='#f5c95a'/><rect x='41' y='46' width='10' height='5' rx='1.5' fill='#f5c95a'/><rect x='57' y='46' width='10' height='5' rx='1.5' fill='#f5c95a'/><rect x='93' y='46' width='10' height='5' rx='1.5' fill='#f5c95a'/><rect x='109' y='46' width='10' height='5' rx='1.5' fill='#f5c95a'/><rect x='125' y='46' width='10' height='5' rx='1.5' fill='#f5c95a'/><rect x='141' y='46' width='10' height='5' rx='1.5' fill='#f5c95a'/><rect x='74' y='16' width='12' height='5' rx='1.5' fill='#f5c95a'/><rect x='77.5' y='0' width='5' height='16' rx='1' fill='#e8f0ff' class='cdl'/><rect class='cdl' data-i='0' x='11.5' y='30' width='5' height='16' rx='1' fill='#e8f0ff'/><rect class='cdl' data-i='1' x='27.5' y='30' width='5' height='16' rx='1' fill='#e8f0ff'/><rect class='cdl' data-i='2' x='43.5' y='30' width='5' height='16' rx='1' fill='#e8f0ff'/><rect class='cdl' data-i='3' x='59.5' y='30' width='5' height='16' rx='1' fill='#e8f0ff'/><rect class='cdl' data-i='4' x='95.5' y='30' width='5' height='16' rx='1' fill='#e8f0ff'/><rect class='cdl' data-i='5' x='111.5' y='30' width='5' height='16' rx='1' fill='#e8f0ff'/><rect class='cdl' data-i='6' x='127.5' y='30' width='5' height='16' rx='1' fill='#e8f0ff'/><rect class='cdl' data-i='7' x='143.5' y='30' width='5' height='16' rx='1' fill='#e8f0ff'/><path class='flame sham' d='M80 -10 C84 -5 84 0 80 1 C76 0 76 -5 80 -10Z' fill='#ffc94a' transform='translate(0 0)'/><path class='flame' data-i='0' d='M14 18 C18 23 18 28 14 29 C10 28 10 23 14 18Z' fill='#ffc94a'/><path class='flame' data-i='1' d='M30 18 C34 23 34 28 30 29 C26 28 26 23 30 18Z' fill='#ffc94a'/><path class='flame' data-i='2' d='M46 18 C50 23 50 28 46 29 C42 28 42 23 46 18Z' fill='#ffc94a'/><path class='flame' data-i='3' d='M62 18 C66 23 66 28 62 29 C58 28 58 23 62 18Z' fill='#ffc94a'/><path class='flame' data-i='4' d='M98 18 C102 23 102 28 98 29 C94 28 94 23 98 18Z' fill='#ffc94a'/><path class='flame' data-i='5' d='M114 18 C118 23 118 28 114 29 C110 28 110 23 114 18Z' fill='#ffc94a'/><path class='flame' data-i='6' d='M130 18 C134 23 134 28 130 29 C126 28 126 23 130 18Z' fill='#ffc94a'/><path class='flame' data-i='7' d='M146 18 C150 23 150 28 146 29 C142 28 142 23 146 18Z' fill='#ffc94a'/></svg><div class="msg"><b><span class="hk">Happy Hanukkah</span> &amp; <span class="xm">Merry Christmas</span></b><span id="holiNote">Happy holidays from the arcade</span></div><svg class='tree' viewBox='0 0 80 96' role='img' aria-label='Christmas tree'><rect x='34' y='78' width='12' height='14' fill='#7a4a24'/><path d='M40 8 L66 44 H52 L72 70 H8 L28 44 H14 Z' fill='#1f8a4c'/><path d='M40 8 L52 25 L46 26 Z M40 30 L60 56 L52 57Z' fill='#2fb265'/><path d='M18 66 Q40 56 64 62' fill='none' stroke='#ffd36b' stroke-width='2' stroke-dasharray='3 3'/><path d='M24 42 Q40 34 56 40' fill='none' stroke='#ffd36b' stroke-width='2' stroke-dasharray='3 3'/><circle class='orn' cx='30' cy='54' r='3.4' fill='#ff4d5e'/><circle class='orn' cx='50' cy='48' r='3.4' fill='#6aa8ff'/><circle class='orn' cx='42' cy='64' r='3.4' fill='#ffd36b'/><circle class='orn' cx='26' cy='68' r='3' fill='#6aa8ff'/><circle class='orn' cx='58' cy='66' r='3' fill='#ff4d5e'/><circle class='orn' cx='38' cy='36' r='3' fill='#ffffff'/><path d='M40 0 L42.6 6 L49 6.4 L44 10.4 L45.6 16.6 L40 13 L34.4 16.6 L36 10.4 L31 6.4 L37.4 6 Z' fill='#ffd36b' stroke='#fff3b0' stroke-width='.8'/><rect x='56' y='82' width='16' height='12' rx='1.5' fill='#e2432c'/><rect x='62.5' y='82' width='3' height='12' fill='#ffd36b'/><rect x='8' y='84' width='14' height='10' rx='1.5' fill='#6aa8ff'/><rect x='13.5' y='84' width='3' height='10' fill='#ffffff'/></svg></div>
     <p class="lede"><span><b>25 games</b>, all free to play. Pick one and press start.</span></p>
-    <div class="netbar"><span class="netstate" id="netState"><i></i><span>Online</span></span><span id="acctSlot"></span><button class="pill" id="flyBtn" type="button" aria-pressed="false">✈ Flight mode</button><button class="pill" id="snowBtn" type="button" aria-pressed="true">❄ Snow</button></div>
+    <div class="netbar"><span class="netstate" id="netState"><i></i><span>Online</span></span><span id="acctSlot"></span><button class="pill" id="flyBtn" type="button" aria-pressed="false">✈ Flight mode</button><button class="pill" id="snowBtn" type="button" aria-pressed="true">❄ Snow</button><button class="pill" id="refreshBtn" type="button" hidden title="Get the newest version of the arcade">⟳ Refresh</button></div>
     <p class="flynote" id="flyNote"></p>
   </header>
 
@@ -650,6 +656,7 @@ html.holiday .holibar {
   </footer>
 </div>
 
+<div class="updbar" id="updBar" hidden role="status"><span>✨ A new version of the arcade is ready</span><button class="sbtn" type="button" id="updBtn">Refresh</button><button class="x" type="button" id="updX" aria-label="Not now">×</button></div>
 <div class="sheet" id="flySheet" hidden role="dialog" aria-modal="true" aria-labelledby="flyTitle">
   <div class="sbox">
     <div class="shead"><h2 id="flyTitle">✈ Flight mode</h2><button class="sx" type="button" data-close aria-label="Close">✕</button></div>
@@ -1390,6 +1397,74 @@ html.holiday .holibar {
       if (d.t === 'progress') saveUi({ busy: true, done: d.done, total: d.total });
       if (d.t === 'saved') { setFlag(SKEY, d.version || '1'); saveUi(); }
     });
+  }
+  // Refresh: makes a phone that kept an old copy of the arcade take the newest one
+  var VER = (document.querySelector('meta[name="pa-version"]') || {}).content || '';
+  var refreshing = false;
+  function hardRefresh() {
+    if (refreshing) return;
+    refreshing = true;
+    var b = $('refreshBtn'); b.disabled = true; b.textContent = '⟳ Updating…';
+    $('updBar').hidden = true;
+    var wait = function (ms) { return new Promise(function (res) { setTimeout(res, ms); }); };
+    var jobs = [];
+    if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+      // fetch the newest helper; if there is one, give it a moment to take over (it then refreshes every saved game by itself)
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+        return Promise.all(rs.map(function (r) {
+          return r.update().then(function () {
+            var w = r.installing || r.waiting;
+            if (!w) return;
+            return Promise.race([wait(6000), new Promise(function (res) { w.addEventListener('statechange', function () { if (w.state === 'activated' || w.state === 'redundant') res(); }); })]);
+          }).catch(function () {});
+        }));
+      }));
+    }
+    if (window.caches) {
+      // swap the saved copy of the arcade page itself for the newest one
+      jobs.push(caches.keys().then(function (ks) {
+        return Promise.all(ks.map(function (k) {
+          return caches.open(k).then(function (c) {
+            return c.keys().then(function (qs) {
+              return Promise.all(qs.map(function (q) {
+                var u = new URL(q.url);
+                if (u.origin !== location.origin || !/(\/|index\.html|\.webmanifest)$/.test(u.pathname)) return;
+                return fetch(q.url, { cache: 'reload' }).then(function (r) { if (r.ok) return c.put(q, r); }).catch(function () {});
+              }));
+            });
+          });
+        }));
+      }).catch(function () {}));
+    }
+    var gone = false;
+    function go() {
+      if (gone) return; gone = true;
+      var ctl = 'serviceWorker' in navigator && navigator.serviceWorker.controller;
+      if (ctl) { try { ctl.postMessage({ t: 'refresh' }); } catch (e) {} }
+      location.reload();
+    }
+    Promise.all(jobs).then(go, go);
+    setTimeout(go, 10000);
+  }
+  function checkVer() {
+    if (!VER || refreshing || navigator.onLine === false) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (j && j.v && j.v !== VER && !refreshing) $('updBar').hidden = false;
+    }).catch(function () {});
+  }
+  if (WEB) {
+    $('refreshBtn').hidden = false;
+    $('refreshBtn').addEventListener('click', hardRefresh);
+    $('updBtn').addEventListener('click', hardRefresh);
+    $('updX').addEventListener('click', function () { $('updBar').hidden = true; });
+    setTimeout(checkVer, 2500);
+    var lastCheck = Date.now();
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - lastCheck > 60000) { lastCheck = Date.now(); checkVer(); } });
+    if ('serviceWorker' in navigator) {
+      // a newer helper took over while the page was open: offer the refresh
+      var hadCtl = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadCtl && !refreshing) checkVer(); hadCtl = true; });
+    }
   }
   function openFly() { netUi(); saveUi(); $('flyCount').textContent = (GAMES.length - heavy.length) + ' games'; $('flyHeavy').textContent = heavy.map(function (g) { return g.title; }).join(', ') || 'none'; $('flyNet').textContent = netty.map(function (g) { return g.title; }).join(', ') || 'none'; $('flySheet').hidden = false; }
   $('flyBtn').addEventListener('click', openFly);
