@@ -6,7 +6,7 @@ import { BONE_NAMES, ANKLE_Z } from '../src/rig/skeleton.js';
 import { v } from '../src/rig/math.js';
 
 export const FRAMES = [0, 15, 30, 45, 60];
-const r2 = (x) => Math.round(x * 100) / 100;
+const r2 = (x) => Math.round(x * 10) / 10; // 0.1 degree is plenty (under 1 mm at the hand)
 const r4 = (x) => Math.round(x * 10000) / 10000;
 
 function mixSpec(a, b, sa, sb, t) {
@@ -101,4 +101,4 @@ function report() {
   return problems;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.exit(report() ? 1 : 0);
+if (typeof process !== "undefined" && process.argv && import.meta.url === `file://${process.argv[1]}`) process.exit(report() ? 1 : 0);

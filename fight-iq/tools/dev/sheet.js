@@ -1,0 +1,40 @@
+// Dev tool: renders every move at one key as a contact sheet (used to check the poses).
+import * as THREE from 'three';
+import { Fighter3D, PALETTES } from '../../src/rig/fighter3d.js';
+import { solveLibrary } from '../solve-moves.mjs';
+
+const lib = solveLibrary();
+const params = new URLSearchParams(location.search);
+const key = +(params.get('k') || 2);
+const view = params.get('v') || 'front';
+const only = params.get('only');
+const list = only ? lib.filter((m) => only.split(',').some((o) => m.id.includes(o))) : lib;
+const cols = +(params.get('cols') || 7), cw = 260, chh = 300;
+const rows = Math.ceil(list.length / cols);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(cols * cw, rows * chh);
+renderer.setScissorTest(true);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
+const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(2, 4, 3); scene.add(dl);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshStandardMaterial({ color: 0x8a7f72 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const grid = new THREE.GridHelper(4, 16, 0x333333, 0x666666); grid.position.y = 0.002; scene.add(grid);
+const f = new Fighter3D(PALETTES.red); scene.add(f.root);
+const cam = new THREE.PerspectiveCamera(36, cw / chh, 0.1, 20);
+const camPos = { front: [0.0, 1.25, 3.6], side: [3.6, 1.2, 0.3], q34: [2.4, 1.6, 2.8], top: [0, 4.5, 0.6], back: [0, 1.4, -3.6] }[view];
+cam.position.set(...camPos); cam.lookAt(0, 0.95, view === 'side' ? 0.3 : 0);
+const labels = document.createElement('div'); document.body.appendChild(labels);
+list.forEach((m, i) => {
+  const k = m.keys[key];
+  f.applyPose(k.rot, k.loc);
+  const x = (i % cols) * cw, y = (rows - 1 - Math.floor(i / cols)) * chh;
+  renderer.setViewport(x, y, cw, chh); renderer.setScissor(x, y, cw, chh);
+  renderer.setClearColor(0x1d2230); renderer.render(scene, cam);
+  const l = document.createElement('div');
+  l.textContent = m.id + ' k' + key;
+  l.style.cssText = `position:absolute;left:${(i % cols) * cw + 6}px;top:${Math.floor(i / cols) * chh + 4}px;color:#fff;font:13px sans-serif;text-shadow:0 1px 2px #000`;
+  labels.appendChild(l);
+});
+window.DONE = true;

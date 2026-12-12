@@ -99,7 +99,7 @@ export const MOVES = [
     keys: [
       P(),
       P({ hips: { p: [0.03, -0.01, -0.08], yaw: -24 }, chest: { yaw: -14, pitch: 5 }, clav: { L: [12, 2] }, hand: { L: H(0.16, -0.2, -0.02, [1, 0.4, 0.3]), R: COVER_R } }),
-      P({ hips: { p: [0.0, -0.03, -0.08], yaw: 18 }, chest: { yaw: 26, pitch: 6 }, head: { tilt: 13 }, clav: { L: [10, 10] }, hand: { L: W(-0.08, -0.6, 1.53, [0.2, 0.4, 1]), R: COVER_R }, foot: { L: F(0.12, -0.2, { yaw: 35, heel: 25 }) } }),
+      P({ hips: { p: [0.0, -0.03, -0.08], yaw: 18 }, chest: { yaw: 26, pitch: 6 }, head: { tilt: 13 }, clav: { L: [10, 10] }, hand: { L: W(-0.07, -0.46, 1.5, [0.7, 0.2, 1]), R: COVER_R }, foot: { L: F(0.12, -0.2, { yaw: 35, heel: 25 }) } }),
       REC(0.5),
       P(),
     ],
