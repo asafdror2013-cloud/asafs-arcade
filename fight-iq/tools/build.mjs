@@ -35,6 +35,8 @@ let tpl = fs.readFileSync(path.join(ROOT, 'tools/blender_template.py'), 'utf8');
 tpl = tpl.replace('__BONES__', bonesPy).replace('__GUARD__', keyPy(guard)).replace('__MOVES__', movesPy);
 fs.mkdirSync(path.join(ROOT, 'blender'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'blender/muay_thai_all_animations.py'), tpl);
+const fighter = fs.readFileSync(path.join(ROOT, 'tools/make_fighter_template.py'), 'utf8').replace('__BONES__', bonesPy);
+fs.writeFileSync(path.join(ROOT, 'blender/make_fighter.py'), fighter);
 
 // ---------- game data
 const game = lib.map((m) => ({ ...m, keys: m.keys.map((k) => ({ f: k.f, loc: k.loc, rot: BONE_NAMES.map((n) => k.rot[n]) })) }));
