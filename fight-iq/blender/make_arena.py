@@ -2,7 +2,8 @@
 #  MUAY THAI ARENA + FIRST-PERSON GLOVES  (Blender 4.2 - 5.0)
 #  Builds the Thai ring (canvas, posts, corner pads, wrapped ropes, apron), the crowd
 #  stands and the lighting truss in collection "Arena", and the player's own gloves in
-#  collection "Gloves" (GloveL / GloveR, origin at the wrist, fist pointing -Y = forward).
+#  collection "Gloves" (GloveL / GloveR, origin at the wrist, fist pointing -Y = forward,
+#  and ShinL, the lead shin for first-person checks, origin at the knee).
 #  Export each collection as GLB for the Fight IQ app (see tools/export_models.py).
 # =====================================================================================
 import bpy
@@ -179,6 +180,18 @@ def build_gloves():
         g.rod((0, 0.04, 0), (0, 0.11, 0), 0.05, wrap, 16)
         g.rod((0, 0.11, 0), (0, 0.33, 0), 0.046, skin, 16)
         g.object(C)
+    # the player's lead shin (shown in first person for checks and teeps); origin at the knee,
+    # shin hanging down -Z, foot pointing -Y (forward)
+    sock = mat("Shin_Sock", (0.95, 0.95, 0.93, 1), 0.8)
+    shorts = mat("Shin_Shorts", (0.03, 0.1, 0.55, 1), 0.45, 0.05)
+    s = Mesh("ShinL")
+    s.rod((0, 0, 0.12), (0, 0, 0.02), 0.085, shorts, 18)
+    s.ball((0, -0.01, 0.0), 0.062, skin, (1.0, 1.0, 1.0), 16)
+    s.rod((0, -0.01, -0.01), (0, 0.0, -0.2), 0.056, skin, 16)
+    s.rod((0, 0.0, -0.2), (0, 0.01, -0.34), 0.046, skin, 16)
+    s.rod((0, 0.01, -0.33), (0, 0.01, -0.43), 0.052, sock, 16)
+    s.ball((0, -0.07, -0.455), 0.05, skin, (0.85, 2.0, 0.6), 16)
+    s.object(C)
     return C
 
 

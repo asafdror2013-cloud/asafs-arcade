@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fight IQ: Muay Thai Instinct &amp; Reflex Trainer</title>
+<meta name="description" content="Shadowbox in front of your webcam against a 3D Muay Thai opponent. Every slip, block, check and counter is timed in milliseconds.">
+<meta name="theme-color" content="#06070b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #06070b; --panel: rgba(14, 16, 24, .86); --line: rgba(255, 255, 255, .1); --tx: #eef1f6; --mut: #98a1b3;
+    --good: #2bd47d; --bad: #ff4d4d; --warn: #ffb020; --acc: #ffcf33; --blue: #4aa8ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--tx); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hitflash { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; mix-blend-mode: screen; }
+  #loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 260px; text-align: center; color: var(--mut); z-index: 5; }
+  #loading i { display: block; height: 4px; background: #222; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  #loadbar { display: block; height: 100%; width: 0; background: var(--acc); transition: width .2s; }
+  .panel { position: fixed; z-index: 4; display: none; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .panel.on { display: block; }
+  #setup, #report { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(980px, 94vw); max-height: 92vh; overflow: auto; padding: 22px 26px; }
+  h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: .06em; } h1 span { font-size: 14px; font-weight: 500; color: var(--mut); letter-spacing: 0; margin-left: 8px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--acc); margin: 18px 0 8px; }
+  .lead { color: #cfd5e0; margin: 4px 0 8px; max-width: 760px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; } @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  label { display: block; margin: 8px 0; color: #d7dce6; } label.chk { display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; }
+  select, input[type=number] { background: #11141c; color: var(--tx); border: 1px solid #2a3040; border-radius: 8px; padding: 6px 8px; font: inherit; margin-left: 6px; }
+  input[type=number] { width: 80px; } input[type=range] { vertical-align: middle; width: 160px; }
+  details { margin: 8px 0; color: var(--mut); } summary { cursor: pointer; }
+  .groups { margin: 6px 0 4px; }
+  button { font: inherit; font-weight: 600; color: var(--tx); background: #1b2030; border: 1px solid #333b50; border-radius: 10px; padding: 11px 18px; cursor: pointer; }
+  button:hover { background: #242b3f; } button.primary { background: var(--acc); color: #111; border-color: var(--acc); } button.primary:hover { filter: brightness(1.08); }
+  .go { margin: 18px 0 6px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .hint, .keys { color: var(--mut); font-size: 13px; } .keys { margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); } th { color: var(--mut); font-weight: 500; }
+  td.mut { color: var(--mut); } table.mini { font-size: 13px; }
+  /* camera */
+  #camwrap { position: fixed; z-index: 6; display: none; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+  #camwrap.big { display: block; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(820px, 92vw); }
+  #camwrap.pip { display: block; left: 14px; bottom: 14px; width: min(300px, 34vw); }
+  #camwrap video, #camwrap canvas { display: block; width: 100%; transform: scaleX(-1); }
+  #camwrap canvas { position: absolute; inset: 0; height: 100%; }
+  #chips { position: absolute; left: 6px; bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+  #chips span { background: rgba(43, 212, 125, .9); color: #04140b; font-weight: 700; font-size: 12px; padding: 2px 7px; border-radius: 6px; }
+  #calib, #check { left: 50%; bottom: 12px; transform: translateX(-50%); width: min(820px, 92vw); padding: 14px 18px; text-align: center; }
+  #calib i { display: block; height: 6px; background: #222; border-radius: 3px; overflow: hidden; margin: 10px 0 4px; } #calib-bar { display: block; height: 100%; width: 0; background: var(--good); }
+  #check-prompt { font-size: 22px; } #check-list { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 13px; }
+  #check-list .ok { color: var(--good); } #check-list .no { color: var(--bad); }
+  /* hud */
+  #hud { inset: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none; border-radius: 0; }
+  #hud .top { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; gap: 16px; align-items: baseline; text-shadow: 0 1px 3px #000; }
+  #round { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); } #clock { font: 700 30px/1 ui-monospace, Menlo, monospace; }
+  #score { color: #dfe4ee; } #track { margin-left: auto; color: var(--mut); font-size: 12px; } #track.lost::before { content: "Tracking lost · "; color: var(--bad); font-weight: 700; }
+  #b-end { pointer-events: auto; padding: 6px 12px; font-size: 13px; }
+  #result { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); min-width: 340px; max-width: 70vw; text-align: center; padding: 10px 18px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); opacity: 0; transition: opacity .15s; }
+  #result.on { opacity: 1; } #result .atk { color: var(--mut); font-size: 13px; } #result .atk i { color: var(--warn); font-style: normal; text-transform: uppercase; font-size: 11px; margin-left: 6px; }
+  #result .t { font-size: 26px; font-weight: 800; } #result .d { font-size: 14px; color: #dfe4ee; }
+  #result.good .t { color: var(--good); } #result.bad .t { color: var(--bad); } #result.warn .t { color: var(--warn); }
+  #log { position: absolute; right: 14px; top: 60px; width: min(320px, 40vw); list-style: none; padding: 0; margin: 0; font-size: 13px; }
+  #log li { background: rgba(10, 12, 18, .72); border-left: 3px solid #555; padding: 4px 8px; margin-bottom: 4px; border-radius: 4px; }
+  #log li.good { border-color: var(--good); } #log li.bad { border-color: var(--bad); } #log li.warn { border-color: var(--warn); }
+  #banner { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%); font-size: 44px; font-weight: 800; letter-spacing: .06em; text-shadow: 0 2px 12px #000; opacity: 0; transition: opacity .3s; }
+  #banner.on { opacity: 1; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; } @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpis div { background: #10131b; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; } .kpis b { display: block; font-size: 26px; } .kpis span { color: var(--mut); font-size: 13px; }
+  .findings { padding-left: 0; list-style: none; } .findings li { padding: 7px 10px; margin: 6px 0; border-radius: 8px; background: #10131b; border-left: 4px solid var(--blue); }
+  .findings li.warn { border-color: var(--warn); } .findings li.good { border-color: var(--good); }
+  body[data-state=report] #camwrap, body[data-state=setup] #camwrap { display: none; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="loading">Loading the ring and the opponent…<i><b id="loadbar"></b></i></div>
+
+<div id="setup" class="panel"></div>
+
+<div id="camwrap" class="off"><video id="cam" playsinline muted></video><canvas id="camdraw"></canvas><div id="chips"></div></div>
+
+<div id="calib" class="panel">
+  <div><b>Calibration.</b> Stand in your fighting stance, gloves up, whole body in view. Hold still for a second.</div>
+  <i><b id="calib-bar"></b></i>
+  <div id="calib-msg" class="hint"></div>
+  <div id="calib-actions"></div>
+</div>
+
+<div id="check" class="panel">
+  <div id="check-prompt"></div>
+  <ul id="check-list"></ul>
+  <div id="check-actions"></div>
+</div>
+
+<div id="hud" class="panel">
+  <div class="top"><span id="round"></span><span id="clock"></span><span id="score"></span><span id="track"></span><button id="b-end">End (Esc)</button></div>
+  <div id="banner"></div>
+  <ul id="log"></ul>
+  <div id="result" class="card"></div>
+</div>
+
+<div id="report" class="panel"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
