@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "app": "node tools/build-app.mjs",
+    "app": "node tools/build-app.mjs && node tools/build-single.mjs",
     "test": "node tools/test-core.mjs",
     "check": "node tools/solve-moves.mjs"
   },

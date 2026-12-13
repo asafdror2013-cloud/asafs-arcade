@@ -2,7 +2,9 @@
 
 A training tool, not a game. Stand in front of your webcam and shadowbox against a 3D Muay Thai opponent. It telegraphs, feints, breaks rhythm and strikes. The camera tracks your real body: slips, ducks, lean-backs, high guard, parries, kick checks, clinch frames, pivots, step-backs and counters. Every reaction is timed in milliseconds. After the session, an analyst tells you where you are slow, what gets through, which habits the opponent will exploit, and whether your guard drops when you fire back.
 
-Open `index.html` from a web server (camera access needs `https://` or `localhost`). For example `python3 -m http.server` in this folder, then open http://localhost:8000.
+**Quickest way to try it:** download [`dist/FightIQ.html`](dist/FightIQ.html) (one 3 MB file with the app, the 3D opponent and the ring inside) and double-click it. Use Chrome or Edge. Allow the camera when asked. The first time you start the camera, the browser downloads the pose-tracking AI (MediaPipe, about 25 MB), so that step needs internet. Keyboard mode works offline.
+
+Or serve this folder: `python3 -m http.server`, then open http://localhost:8000 (camera access needs `https://`, `localhost` or a local file).
 
 ## Setup
 
@@ -52,7 +54,7 @@ Timing: the opponent's times are scheduled, not sampled per frame, and include t
 
 ```
 npm install                 # three.js and esbuild (dev)
-node tools/build.mjs        # solve the move library, write the Blender script and app data, bundle app.js
+node tools/build.mjs        # solve the move library, write the Blender script and app data, bundle app.js and dist/FightIQ.html
 node tools/test-core.mjs    # classifier (synthetic bodies), judge, adaptive opponent, analyst
 ```
 

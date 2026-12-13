@@ -37,9 +37,19 @@ export async function createStage(canvas, { base = './assets/', onProgress = () 
   const loader = new GLTFLoader();
   const files = ['arena.glb', 'fighter.glb'];
   const done = new Array(files.length).fill(0);
-  const load = (f, i) => new Promise((res, rej) => loader.load(base + f, res, (e) => {
-    if (e.total) { done[i] = e.loaded / e.total; onProgress(done.reduce((a, b) => a + b, 0) / files.length); }
-  }, rej));
+  const load = (f, i) => new Promise((res, rej) => {
+    // Single-file build: the models are embedded in the page as base64.
+    const tag = document.querySelector(`script[data-asset="${f}"]`);
+    if (tag) {
+      const bin = atob(tag.textContent.trim()), buf = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) buf[k] = bin.charCodeAt(k);
+      done[i] = 1; onProgress(done.reduce((a, b) => a + b, 0) / files.length);
+      return loader.parse(buf.buffer, '', res, rej);
+    }
+    loader.load(base + f, res, (e) => {
+      if (e.total) { done[i] = e.loaded / e.total; onProgress(done.reduce((a, b) => a + b, 0) / files.length); }
+    }, rej);
+  });
   const [arena, fighter] = await Promise.all(files.map(load));
   arena.scene.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   scene.add(arena.scene);

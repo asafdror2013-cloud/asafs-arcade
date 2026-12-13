@@ -2,7 +2,8 @@
 //   blender/muay_thai_all_animations.py   (the 41-action Blender script)
 //   src/data/moves.gen.js                 (the same keyframes for the game)
 //   tools/out/fk_check.json               (joint positions, to cross-check Blender)
-//   index.html                            (the bundled single-file app)   [unless --no-app]
+//   app.js                                (the bundled app)               [unless --no-app]
+//   dist/FightIQ.html                     (everything in one file)        [unless --no-app]
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -59,4 +60,6 @@ console.log(`moves: ${lib.length}, blender script: ${(tpl.length / 1024).toFixed
 if (!process.argv.includes('--no-app')) {
   const { buildApp } = await import('./build-app.mjs');
   await buildApp(ROOT);
+  const { buildSingle } = await import('./build-single.mjs');
+  buildSingle(ROOT);
 }

@@ -114,7 +114,7 @@ function buildSetup() {
           <label>Camera latency (if the browser gives no capture time) <input type="number" id="f-camlat" value="${S.cameraLatency}" min="0" max="250"> ms</label>
           <label>Display latency <input type="number" id="f-displat" value="${S.displayLatency}" min="0" max="120"> ms</label>
         </details>
-        <p class="hint">Set the laptop or webcam about 2.5–3 m away, at chest height, so your whole body from head to feet is in view. Good light in front of you helps.</p>
+        <p class="hint">Set the laptop or webcam about 2.5–3 m away, at chest height, so your whole body from head to feet is in view. Good light in front of you helps. The first camera start downloads the pose-tracking AI (about 25 MB), so it needs internet.</p>
       </section>
     </div>
     <div class="go">
